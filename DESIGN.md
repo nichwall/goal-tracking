@@ -53,7 +53,7 @@ Use server-rendered HTML forms. Completing or clearing a task submits a POST req
 
 ### 3.1 Runtime contract
 
-The container receives exactly one complete JSON plan file at runtime. `GOAL_DATA_FILE` is a required environment variable containing its path. The host mounts the file read-only, for example at `/run/config/goals.json`, and sets `GOAL_DATA_FILE=/run/config/goals.json`. Directory mounts and multiple-file catalogs are unsupported.
+The container receives exactly one complete JSON plan file at runtime. The host mounts the file read-only at the fixed container path `/run/config/goals.json`. Directory mounts and multiple-file catalogs are unsupported.
 
 The server reads and validates the file during startup. A missing, unreadable, malformed, or invalid file prevents the server from becoming ready; the error identifies the invalid field or constraint without dumping unrelated secrets. Changes to the mounted file take effect after the container restarts. The app does not write to this file or reload it in place.
 
@@ -171,13 +171,13 @@ The container runs one server process and serves both HTML and CSS. It runs as a
 
 | Setting | Default / requirement | Purpose |
 | --- | --- | --- |
-| `GOAL_DATA_FILE` | Required | Path to the mounted complete JSON plan file. |
+| — | Fixed path | Complete JSON plan mounted read-only at `/run/config/goals.json`. |
 | `TRACKING_YEAR` | Required | The one calendar year served by this deployment; must match `trackingYear` in the JSON file. |
-| `APP_DATA_DIR` | Required | Writable directory for the SQLite database; mount a persistent volume here. |
+| — | Fixed path | SQLite database is stored at `/var/lib/goal-tracker/goals.sqlite`; mount persistent writable storage at `/var/lib/goal-tracker`. |
 | `TZ` | `UTC` | Valid IANA timezone used for today, calendar boundaries, and missed-date calculations. Invalid values prevent startup. |
-| `PORT` | `3000` | HTTP listen port inside the container. |
+| — | Fixed port | HTTP listens on port `3000` inside the container; Docker port mapping selects the host port. |
 
-The image exposes the configured port. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist `APP_DATA_DIR` across container replacement; the mounted goal file can be replaced independently, followed by a restart to load it. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
+The image exposes port `3000`. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist the `/var/lib/goal-tracker` mount across container replacement; the mounted goal file can be replaced independently, followed by a restart to load it. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
 
 ## 7. Acceptance scenarios
 
