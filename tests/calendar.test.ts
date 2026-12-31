@@ -56,6 +56,12 @@ test('year detail and category summaries report annual and monthly quota totals'
   assert.equal(monthly.detail.kind, 'monthly');
   assert.equal(monthly.detail.months[2].done, 2);
   assert.equal(monthly.detail.months[2].state, 'Met');
+  assert.equal(monthly.summary.done, 1, 'five completions in one month contribute one month to annual progress');
+  assert.equal(monthly.summary.total, 12);
+  const extraDates = new Set(['monthly|2028-03-02', 'monthly|2028-03-08', 'monthly|2028-03-12', 'monthly|2028-03-20', 'monthly|2028-03-28']);
+  const extraMonth = buildTaskYearPage({ plan, today: '2028-12-31', completed: extraDates, taskId: 'monthly' }) as any;
+  assert.equal(extraMonth.detail.months[2].done, 5, 'the month still shows every completed date');
+  assert.equal(extraMonth.summary.done, 1, 'extra dates do not increase yearly month progress');
   assert.equal(annual.detail.kind, 'annual');
   assert.equal(annual.detail.state, 'Complete');
   assert.equal(annual.detail.date, '2028-06-10');

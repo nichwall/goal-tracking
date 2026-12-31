@@ -14,17 +14,18 @@ function setup() {
   return { store, dir };
 }
 
-test('quota writes are atomic, use distinct dates, and clearing frees a slot', () => {
+test('period goal writes are unlimited across dates and idempotent on the same date', () => {
   const { store } = setup();
   try {
     const twice = { type: 'twicePerMonth' } as const;
     store.mutate('task', '2027-03-05', 'complete', twice, 2027, true);
     store.mutate('task', '2027-03-05', 'complete', twice, 2027, true); // same task/date is idempotent
     store.mutate('task', '2027-03-12', 'complete', twice, 2027, true);
-    assert.throws(() => store.mutate('task', '2027-03-20', 'complete', twice, 2027, true), (error: unknown) => error instanceof CompletionMutationError && error.code === 'quota-full');
-    store.mutate('task', '2027-03-05', 'clear', twice, 2027, true);
     store.mutate('task', '2027-03-20', 'complete', twice, 2027, true);
-    assert.deepEqual(store.getCompletions('2027-03-01', '2027-03-31').map(row => row.completedOn), ['2027-03-12', '2027-03-20']);
+    store.mutate('task', '2027-03-21', 'complete', twice, 2027, true);
+    store.mutate('task', '2027-03-22', 'complete', twice, 2027, true);
+    store.mutate('task', '2027-03-05', 'clear', twice, 2027, true);
+    assert.deepEqual(store.getCompletions('2027-03-01', '2027-03-31').map(row => row.completedOn), ['2027-03-12', '2027-03-20', '2027-03-21', '2027-03-22']);
   } finally { store.close(); }
 });
 

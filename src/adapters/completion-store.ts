@@ -5,7 +5,7 @@ import type { Frequency } from '../domain/plan';
 import { isDueOn } from '../domain/calendar';
 
 export interface Completion { taskId: string; completedOn: string; }
-export type MutationErrorCode = 'quota-full' | 'not-due' | 'read-only';
+export type MutationErrorCode = 'not-due' | 'read-only';
 export class CompletionMutationError extends Error {
   constructor(readonly code: MutationErrorCode) { super(code); }
 }
@@ -47,18 +47,8 @@ export class SqliteCompletionStore implements CompletionStore {
       const existing = this.db.prepare('SELECT 1 FROM completions WHERE task_id = ? AND completed_on = ?').get(taskId, date);
       if (existing) return;
       if ((frequency.type === 'daily' || frequency.type === 'everyNDays') && !this.isDue(frequency, year, date)) throw new CompletionMutationError('not-due');
-      let target: number | undefined;
-      let start: string | undefined;
-      if (frequency.type === 'oncePerYear') { target = 1; start = `${String(year).padStart(4, '0')}-01-01`; }
-      if (frequency.type === 'oncePerMonth') { target = 1; start = `${date.slice(0, 7)}-01`; }
-      if (frequency.type === 'twicePerMonth') { target = 2; start = `${date.slice(0, 7)}-01`; }
-      if (target !== undefined && start) {
-        const end = frequency.type === 'oncePerYear'
-          ? `${String(year).padStart(4, '0')}-12-31`
-          : `${date.slice(0, 7)}-31`;
-        const count = (this.db.prepare('SELECT COUNT(*) AS count FROM completions WHERE task_id = ? AND completed_on BETWEEN ? AND ?').get(taskId, start, end) as { count: number }).count;
-        if (count >= target) throw new CompletionMutationError('quota-full');
-      }
+      // Period targets describe a goal, not a write limit. Each date remains a
+      // separate boolean completion, so additional dates in the period count.
       this.db.prepare('INSERT INTO completions(task_id, completed_on) VALUES (?, ?)').run(taskId, date);
     });
     run.immediate();

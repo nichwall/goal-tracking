@@ -89,7 +89,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     } catch (error) {
       if (error instanceof CompletionMutationError) {
         const status = error.code === 'read-only' ? 403 : 409;
-        const message = error.code === 'read-only' ? 'This tracking year is read-only.' : error.code === 'not-due' ? 'This task is not due on the selected date.' : 'This period quota is already full.';
+        const message = error.code === 'read-only' ? 'This tracking year is read-only.' : 'This task is not due on the selected date.';
         return renderError(reply, status, message);
       }
       throw error;

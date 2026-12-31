@@ -49,7 +49,7 @@ function dailyTask(task: Task, input: DailyInput, sectionId?: string): DailyTask
     const count = periodRows(completed, task.id, start, end).length;
     const target = quotaTarget(frequency)!;
     progress = `${count}/${target} ${frequency.type === 'oncePerYear' ? 'this year' : 'this month'}`;
-    if (state === 'period-complete' && !done) status = 'Target met · can do more';
+    if (state === 'period-complete' && !done) status = 'Target reached · keep going';
   }
   return { kind: "task", id: task.id, label: task.label, frequency: frequencyLabel(task.frequency), state, status, progress, due, done,
     postUrl: dailyUrl(date, sectionId) + "/tasks/" + enc(task.id), action: done ? "clear" : "complete",
@@ -143,11 +143,8 @@ function yearTask(task: Task, input: Input): YearTaskCell {
     const [a, b] = monthBounds(year, i + 1), count = periodRows(input.completed, task.id, a, b).length;
     return { name, state: count >= target ? "met" : b < input.today ? "missed" : "future", label: name + ": " + count + " of " + target };
   });
-  const total = months.reduce((sum, _m, i) => {
-    const [start, end] = monthBounds(year, i + 1);
-    return sum + periodRows(input.completed, task.id, start, end).length;
-  }, 0);
-  return { kind: "task", id: task.id, label: task.label, summary: total + " / " + target * 12, detail: months.filter(m => m.state === "met").length + " / 12 months met", previewUrl, months };
+  const completedMonths = months.filter(month => month.state === "met").length;
+  return { kind: "task", id: task.id, label: task.label, summary: completedMonths + " / 12 months", detail: months.filter(m => m.state === "met").length + " / 12 months met", previewUrl, months };
 }
 function yearSectionBoard(section: Section, input: Input): AnyCell[] {
   const map = new Map<number, AnyCell>([[0, { kind: "goal", label: section.goal }]]);
@@ -227,8 +224,8 @@ export function buildTaskYearPage(input: Input & { taskId: string }) {
     }) };
   }
   const scheduled = detail.kind === 'scheduled';
-  const total = scheduled ? detail.due : detail.kind === 'annual' ? 1 : detail.target * 12;
-  const done = scheduled ? detail.done : history.length;
+  const total = scheduled ? detail.due : 12;
+  const done = scheduled ? detail.done : detail.kind === 'annual' ? Math.min(history.length, 1) : detail.months.filter((month: { state: string }) => month.state === 'Met').length;
   const missed = scheduled ? detail.months.reduce((sum: number, month: { missed: number }) => sum + month.missed, 0) : detail.kind === 'annual' ? detail.state === 'Missed' ? 1 : 0 : detail.months.filter((month: { state: string }) => month.state === 'Missed').length;
   const todayState = input.today >= yearStart(year) && input.today <= yearEnd(year) ? deriveDailyState(task, input.today, input.today, input.completed, year) : null;
   const todayStatus = todayState === null ? 'Outside tracking year' : todayState === 'done' ? 'Complete' : todayState === 'not-due' ? 'Not scheduled' : todayState === 'period-complete' ? 'Target met' : 'Not complete yet';

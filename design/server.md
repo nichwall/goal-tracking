@@ -103,8 +103,8 @@ A POST operation runs in a SQLite write transaction (prefer `BEGIN IMMEDIATE` so
 
 1. Recheck deployment writability and validate the action, task, section membership, route date, and task schedule against the immutable plan/current local year.
 2. For `clear`, delete the `(task_id, completed_on)` row; a missing row is an idempotent clear.
-3. For `complete`, first treat an existing row as idempotent success. For daily/every-N-days tasks, require the date to be due. For quota tasks, count the task's rows in the appropriate year/month; reject if the target is already met, then insert. The unique key enforces one mark per task/date and distinct dates for quota slots.
-4. Commit before issuing the redirect. Roll back on validation, quota, or persistence errors.
+3. For `complete`, first treat an existing row as idempotent success. For daily/every-N-days tasks, require the date to be due. Period-goal tasks accept every distinct date in their year/month period without a count cap; the target is for progress display only.
+4. Commit before issuing the redirect. Roll back on validation or persistence errors.
 
 All date validation and period counting must use calendar-date strings, not timestamps. Map uniqueness/busy errors to safe user-facing outcomes; never expose SQL or database paths. Under the single-process deployment model, the transaction provides atomic quota consumption even if the user submits twice quickly. If multiple processes share one SQLite volume, SQLite still serializes writes, but operations must retain `BEGIN IMMEDIATE` and handle busy timeout exhaustion cleanly.
 
@@ -123,7 +123,7 @@ Each page handler builds a typed view model rather than passing database records
 - Year category: the corresponding outer 3×3 annual task summary.
 - Task year detail: task frequency, annual aggregate and appropriate month/date breakdown, with an explicit return link to `/year` and relevant date links.
 
-Task detail is opened only by its year-summary preview link; daily forms only mutate state. Completion POSTs redirect (303) to the source date route, preserving category where the category route was used. Use route names/builders rather than accepting arbitrary redirect targets, preventing open redirects. On quota rejection, render a clear conflict response or redirect with a one-time message; either choice must retain the selected date/category and not change state. The precise feedback transport is an implementation choice.
+Task detail is opened only by its year-summary preview link; daily forms only mutate state. Completion POSTs redirect (303) to the source date route, preserving category where the category route was used. Use route names/builders rather than accepting arbitrary redirect targets, preventing open redirects. Period-goal targets never cause a write rejection.
 
 Nunjucks templates use autoescaping for all goal text and task labels. Empty task cells remain empty in the wide grid and do not receive forms or links. Status includes readable text, not color alone. Responsive presentation is CSS-driven; no JavaScript is required for navigation or core forms.
 
@@ -135,7 +135,7 @@ Also set secure response headers appropriate for server-rendered HTML (including
 
 ## Errors and status codes
 
-Use centralized error handling with a stable HTML error template for browser routes and non-sensitive status output for `/healthz`. Validation errors from path/body values are 400; syntactically valid but unknown plan IDs are 404; quota already full or an invalid completion state is 409; writes to an earlier-year deployment are 403 (or a read-only 409 if consistently presented as state conflict). Select one mapping and use it consistently. CSRF failures are 403. Unexpected errors are 500 with a request ID for operator logs and a generic user message.
+Use centralized error handling with a stable HTML error template for browser routes and non-sensitive status output for `/healthz`. Validation errors from path/body values are 400; syntactically valid but unknown plan IDs are 404; writes to an earlier-year deployment are 403. CSRF failures are 403. Unexpected errors are 500 with a request ID for operator logs and a generic user message.
 
 Malformed/out-of-year dates receive a helpful client error, not a 500. POST errors must not partially update state. Error pages and logs must not reveal stack traces to clients, goal-file contents, database paths, secrets, or raw SQL. Startup logs may identify the invalid field/path location. `/healthz` exposes only ready/unready status; it returns no goal content or completion history.
 

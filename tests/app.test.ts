@@ -49,11 +49,11 @@ test('SSR routes, CSRF, quota limits, backdating, and persistent history work to
     assert.equal((await post('2028-02-28', 'monthly')).statusCode, 303);
     assert.equal((await post('2028-02-29', 'monthly')).statusCode, 303);
     assert.equal((await post('2028-02-29', 'monthly')).statusCode, 303, 'same date is idempotent');
-    assert.equal((await post('2028-02-27', 'monthly')).statusCode, 409);
+    assert.equal((await post('2028-02-27', 'monthly')).statusCode, 303, 'period targets do not cap additional dates');
     assert.equal((await post('2028-02-28', 'monthly', 'clear')).statusCode, 303);
     assert.equal((await post('2028-02-27', 'monthly')).statusCode, 303);
     assert.equal((await post('2028-01-01', 'annual')).statusCode, 303);
-    assert.equal((await post('2028-12-31', 'annual')).statusCode, 409);
+    assert.equal((await post('2028-12-31', 'annual')).statusCode, 303, 'annual goal can exceed its target too');
     assert.equal((await post('2028-02-29', 'daily', 'clear', {}, sectionId)).headers.location, `/days/2028-02-29/categories/${encodeURIComponent(sectionId)}`);
     assert.equal((await post('2028-02-29', 'daily', 'complete', {}, plan.sections[1]!.id)).statusCode, 404);
     for (const url of ['/year', `/year/categories/${sectionId}`, '/tasks/daily/year', '/tasks/monthly/year', '/tasks/annual/year', `/days/2028-02-29/categories/${sectionId}`, '/static/styles.css']) {
