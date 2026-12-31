@@ -13,11 +13,11 @@ The first version does not include a PWA, offline use, a separate frontend appli
 The grid has nine 3×3 regions arranged as a 9×9 matrix:
 
 - The center region contains the main goal in its center and eight category labels in the surrounding cells.
-- Each of the eight surrounding regions corresponds spatially to one category. Its center cell contains that category's goal; its eight surrounding cells contain optional trackable tasks.
-- A category can have zero to eight tasks. Empty task cells are visible as empty cells and cannot be checked off.
-- The main goal, category labels, and category goals provide structure. Only outer task cells have frequency rules and completion state.
+- Each of the eight surrounding regions corresponds spatially to one category. Its center cell (position `0`) contains that category's tracked main task; positions `1`–`8` contain additional optional trackable tasks. The category label appears only in the center region and is not repeated in the outer region.
+- A category has one to nine task definitions, including its main task at position `0`. Any omitted task positions are visible as empty cells and cannot be checked off.
+- The main goal and category labels provide structure. Every task cell in an outer region, including its center cell, has frequency rules and completion state.
 
-The JSON file uses positions `1` through `8` for the surrounding cells, clockwise beginning at the top-left. Position `0` is reserved for a region's center. The same position identifies a category's location in the center region and its corresponding outer region.
+The JSON file uses positions `0` through `8` for each outer region: position `0` is its center, and positions `1` through `8` are the surrounding cells, clockwise beginning at the top-left. In the center region, positions `1` through `8` identify the category labels; position `0` contains the main goal. A category's position identifies its corresponding outer region.
 
 ### 2.2 Daily view and year overview
 
@@ -25,7 +25,7 @@ The deployment serves one configured calendar year only. Previous/next-day contr
 
 The daily view opens on today's date when today is in the configured year. Otherwise, the root page opens the yearly summary. Day navigation is bounded by January 1 and December 31 of the configured year. The Daily Grid has a date selector and previous/next-day controls so the user can record or clear a completion for today or backdate it to another date in the deployment year.
 
-The upper-right view switch has exactly two options: `Daily Grid` and `Year Summary`. Daily Grid opens the selected date; Year Summary opens the full yearly grid summary. Tapping a task cell in Year Summary opens its task year detail. That detail has one return navigation target: Year Summary.
+The upper-right view switch has three options: `Daily Grid`, `Weekly Summary`, and `Year Summary`. Daily Grid opens the selected date; Weekly Summary opens the selected week; Year Summary opens the full yearly grid summary. Tapping a task cell in Year Summary opens its task year detail. That detail has one return navigation target: Year Summary.
 
 On wide screens, the daily view renders the full 9×9 grid. At a narrow-screen breakpoint of 48rem (768px) or less, it renders only the center 3×3: the main goal is at the center, and each of the eight category cells shows `tasks done / tasks due` for that date. The count includes only daily tasks. Monthly-goal tasks (`timesPerMonth`, `oncePerMonth`, `twicePerMonth`) and annual-goal tasks are excluded from this count and remain visible in their category grid with period progress. A category tile links to a view of its corresponding outer 3×3 section; that view keeps the selected date and has a link back to the main category grid. The layout is selected with responsive CSS; JavaScript may enhance navigation but is not required for the server-rendered route to work.
 
@@ -43,11 +43,13 @@ If the end of a monthly period passes before its target is met, the task is show
 
 The yearly grid summary keeps the full 9×9 layout on wide screens and summarizes each task cell over the deployment year. Daily tasks show completed occurrences out of due occurrences, a completion percentage, and a twelve-month progress strip. Monthly goal tasks, including `timesPerMonth`, show how many distinct months met target out of twelve; extra completion dates within a month do not increase yearly progress beyond one met month, while month detail shows every completed date and its raw count. `oncePerYear` tasks show `0/1` or `1/1` and their completion date when complete. On narrow screens, Year Summary shows the center 3×3 with annual totals for each category; selecting a category opens its corresponding outer 3×3 with annual task summaries. Tapping any Year Summary task cell opens its task year detail without changing completion state. Daily Grid task cells have completion controls only. The daily category counts exclude period-goal tasks; their current period progress and availability state are shown separately.
 
+Weekly Summary is a chart with one row for each section's task at cell `0`, labeled with that task's label, and seven columns ordered Sunday through Saturday. Each cell represents the corresponding calendar date: show a green yes box when that main task has a recorded completion on that date, otherwise show a blank box. The chart does not aggregate multiple completions or show other task positions. A week selector and previous/next-week controls let the user browse weeks in the configured year; dates outside the configured year are blank and cannot be changed. The view is read-only; users add or clear completions in Daily Grid or a category view.
+
 The task year detail focuses on one selected task. For daily tasks it shows the annual completion total and month-by-month daily status; for monthly goal tasks it shows each month's goal progress and checked dates; for an annual event it shows whether it is open, missed, or complete and its completion date. On mobile, month details stack vertically. It is opened by tapping a task cell and links back only to the full yearly grid.
 
 ### 2.3 Interaction
 
-Use server-rendered HTML forms. Completing or clearing a task submits a POST request and redirects back to the selected date and, when applicable, the selected category. The upper-right switch has only the Daily Grid and Year Summary destinations on those views. Task year detail returns only to Year Summary. JavaScript is allowed for navigation enhancements, while the server-rendered views and links remain functional without it. Keep empty task positions visually empty in the wide grid. Show status as readable text as well as visual styling.
+Use server-rendered HTML forms. Completing or clearing a task submits a POST request and redirects back to the selected date and, when applicable, the selected category. The upper-right switch links to Daily Grid, Weekly Summary, and Year Summary. Task year detail returns only to Year Summary. JavaScript is allowed for navigation enhancements, while the server-rendered views and links remain functional without it. Keep empty task positions visually empty in the wide grid. Show status as readable text as well as visual styling; each green yes box in Weekly Summary also has accessible yes text.
 
 ## 3. Goal source file
 
@@ -69,7 +71,7 @@ The top-level object has:
 | `mainGoal` | string | Required, non-empty text for the center of the center region. |
 | `sections` | array | Exactly eight category sections. |
 
-Each section has `id` (stable unique string), `position` (unique integer `1`–`8`), `category` (non-empty label for the center region), `goal` (non-empty category goal for the corresponding outer region's center), and `tasks` (zero to eight task definitions).
+Each section has `id` (stable unique string), `position` (unique integer `1`–`8`), `category` (non-empty label shown in the center region), and `tasks` (one to nine task definitions, including a required task at cell `0`). The category label is not rendered in its outer region.
 
 Each task has:
 
@@ -77,7 +79,7 @@ Each task has:
 | --- | --- | --- |
 | `id` | string | Stable and globally unique across all sections. Never reuse an ID for a different task. |
 | `label` | string | Required, non-empty display text. |
-| `cell` | integer | Unique within its section; `1`–`8`, following the position order above. |
+| `cell` | integer | Unique within its section; `0`–`8`, following the position order above. Every section must have a task at cell `0`; it is the category's main task. |
 | `frequency` | object | One of the frequency variants below. |
 
 Frequency variants are:
@@ -92,7 +94,7 @@ Frequency variants are:
 
 `count` must be a positive integer. `timesPerMonth` is a monthly goal with that many completions as its target; for example, a former “every 3 days” cadence is represented as `10 times per month`. The count is a goal, not a cap. Daily tasks are due every date in the deployment year. Monthly-goal tasks can be completed on any date in their month, and annual-goal tasks on any date in their year. Their targets are `count` per month, one per month, two per month, or one per year according to type. Every task/date remains a boolean completion.
 
-The complete file must have exactly eight sections with unique positions, no duplicate IDs, no more than eight tasks in a section, and no duplicate task cells in a section. Unknown schema versions and unknown frequency types are startup errors. Text is plain text, escaped by the renderer; source data cannot supply markup or executable content.
+The complete file must have exactly eight sections with unique positions, no duplicate IDs, one task at cell `0` in every section, no more than nine tasks in a section, and no duplicate task cells in a section. Unknown schema versions and unknown frequency types are startup errors. Text is plain text, escaped by the renderer; source data cannot supply markup or executable content.
 
 Example fragment (a complete file still needs all eight sections):
 
@@ -107,8 +109,13 @@ Example fragment (a complete file still needs all eight sections):
       "id": "movement",
       "position": 1,
       "category": "Physical health",
-      "goal": "Build a consistent movement practice",
       "tasks": [
+        {
+          "id": "movement-main",
+          "label": "Build a consistent movement practice",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "walk-outdoors",
           "label": "Walk outdoors",
@@ -152,6 +159,7 @@ Use Node.js LTS with TypeScript, Fastify for HTTP handling, Nunjucks for server-
 | Method and path | Behavior |
 | --- | --- |
 | `GET /` | Redirect to today's daily view if today is in `TRACKING_YEAR`; otherwise redirect to the nearest day at the edge of `TRACKING_YEAR`. |
+| `GET /week/:weekStart` | Render the weekly summary for a valid Sunday date whose week intersects `TRACKING_YEAR`, with seven columns Sunday through Saturday and one row per section's cell `0` task. The selected week may extend beyond the tracking year; out-of-year dates render as blank cells. |
 | `GET /year` | Render the full 9×9 yearly grid summary for the deployment's tracking year. |
 | `GET /year/categories/:sectionId` | Render one category's 3×3 yearly summary for a valid section. |
 | `GET /tasks/:taskId/year` | Render annual detail for one task, with a link back to the yearly grid and links to relevant daily dates. |
@@ -183,7 +191,8 @@ The image exposes port `3000`. Operators should bind it only to a trusted networ
 
 These scenarios are design acceptance criteria, not a request to create or run automated tests:
 
-- A valid file with eight sections and zero through eight tasks per section loads and renders in the specified positions.
+- A valid file with eight sections and one through nine tasks per section, including a task at cell `0` in every section, loads and renders in the specified positions; omitted optional positions remain empty.
+- Weekly Summary shows one row per cell `0` task and seven Sunday-through-Saturday date columns; a recorded completion is a green yes box and an unrecorded or out-of-year date is blank.
 - A `timesPerMonth` task with target `10` accepts ten or more distinct completion dates in each month, with progress shown against ten.
 - A due task left incomplete is shown incomplete on its date and missed after that date passes in the configured timezone; an intervening date shows not applicable and the next due date.
 - A `oncePerYear` task can be completed on any date in the deployment year, appears only on its completion date afterward, and can be completed once in a separate deployment for another year.
