@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "planId": "annual-plan",
+  "trackingYear": 2027,
+  "mainGoal": "Build a balanced and meaningful year",
+  "sections": [
+    { "id": "health", "position": 1, "category": "Health", "goal": "Support physical wellbeing", "tasks": [{ "id": "walk-outdoors", "label": "Walk outdoors", "cell": 1, "frequency": { "type": "daily" } }] },
+    { "id": "learning", "position": 2, "category": "Learning", "goal": "Learn something new", "tasks": [{ "id": "read", "label": "Read", "cell": 1, "frequency": { "type": "everyNDays", "intervalDays": 3 } }] },
+    { "id": "relationships", "position": 3, "category": "Relationships", "goal": "Make time for people", "tasks": [{ "id": "call-family", "label": "Call family", "cell": 1, "frequency": { "type": "everyNDays", "intervalDays": 7 } }] },
+    { "id": "career", "position": 4, "category": "Career", "goal": "Grow at work", "tasks": [{ "id": "review-goals", "label": "Review career goals", "cell": 1, "frequency": { "type": "oncePerMonth" } }] },
+    { "id": "finance", "position": 5, "category": "Finance", "goal": "Build financial resilience", "tasks": [{ "id": "monthly-budget", "label": "Review budget", "cell": 1, "frequency": { "type": "oncePerMonth" } }] },
+    { "id": "home", "position": 6, "category": "Home", "goal": "Create a calm home", "tasks": [{ "id": "declutter", "label": "Declutter one area", "cell": 1, "frequency": { "type": "twicePerMonth" } }] },
+    { "id": "creativity", "position": 7, "category": "Creativity", "goal": "Make space to create", "tasks": [{ "id": "creative-project", "label": "Finish a creative project", "cell": 1, "frequency": { "type": "oncePerYear" } }] },
+    { "id": "community", "position": 8, "category": "Community", "goal": "Contribute to my community", "tasks": [] }
+  ]
+}

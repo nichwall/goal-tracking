@@ -1,0 +1,24 @@
+{% extends "layout.njk" %}
+{% import "macros.njk" as ui %}
+{% set activeView = 'daily' %}
+{% block title %}{{ dateHeading }} · Daily Grid{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <p class="eyebrow">DAILY GRID · {{ year }}</p><h1>{{ dateHeading }}</h1>
+  <p class="lede">{{ mainGoal }}</p>
+  {{ ui.date_controls({ previousDate: previousDate, nextDate: nextDate, todayUrl: todayUrl, dateInput: dateInput, dateFormUrl: dateFormUrl, minDate: minDate, maxDate: maxDate }) }}
+</section>
+{% if readOnly %}<p class="notice" role="status"><strong>Read-only year.</strong> Completion history is available to browse but cannot be changed.</p>{% endif %}
+<section class="summary-band" aria-label="Selected day summary">
+  <div><span class="eyebrow">SELECTED DAY</span><strong>{{ doneCount }} / {{ dueCount }}</strong><span>scheduled tasks done</span></div>
+  <div class="summary-quotas"><span class="eyebrow">PERIOD GOALS</span>
+    {% if quotas.length %}<ul>{% for quota in quotas %}<li><strong>{{ quota.label }}</strong><span>{{ quota.progress }} · {{ quota.status }}</span><small>{{ quota.category }}</small></li>{% endfor %}</ul>{% else %}<p>No period goals in this plan.</p>{% endif %}
+  </div>
+</section>
+<section class="daily-mobile">
+  <h2 class="visually-hidden">Categories and daily progress</h2>{{ ui.board(cells, 'daily', 'Main goal and category daily progress', csrf) }}
+</section>
+<section class="daily-desktop">
+  <h2 class="section-title">The full grid</h2>{{ ui.board(desktopCells, 'daily', 'Full daily goal grid', csrf) }}
+</section>
+{% endblock %}

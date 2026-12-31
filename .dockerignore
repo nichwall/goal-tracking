@@ -1,0 +1,13 @@
+.git
+.agents
+.aws
+.codex
+node_modules
+dist
+coverage
+*.log
+.env
+.env.*
+!*.example
+data
+goals.json

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { addDays, datesInYear, isDueOn, nextDueDate } from '../src/domain/calendar';
+import { parseGoalPlan } from '../src/adapters/goal-file';
+import { deriveDailyState } from '../src/domain/task-state';
+import { buildTaskYearPage, buildYearCategoryPage, buildYearSummaryPage } from '../src/domain/view-models';
+
+function fixture() {
+  const input = JSON.parse(readFileSync('examples/goals.json', 'utf8'));
+  input.trackingYear = 2028;
+  input.sections[0].tasks = [
+    { id: 'interval', label: 'Interval', cell: 1, frequency: { type: 'everyNDays', intervalDays: 3 } },
+    { id: 'monthly', label: 'Monthly quota', cell: 2, frequency: { type: 'twicePerMonth' } },
+    { id: 'annual', label: 'Annual quota', cell: 3, frequency: { type: 'oncePerYear' } },
+  ];
+  return parseGoalPlan(input, 2028);
+}
+
+test('every-N-days schedule uses Jan 1 anchor across leap day and bounds next due date', () => {
+  const frequency = { type: 'everyNDays', intervalDays: 3 } as const;
+  assert.equal(isDueOn(frequency, '2028-01-01', 2028), true);
+  assert.equal(isDueOn(frequency, '2028-01-04', 2028), true);
+  assert.equal(isDueOn(frequency, '2028-01-03', 2028), false);
+  assert.equal(isDueOn(frequency, '2028-02-29', 2028), false);
+  assert.equal(isDueOn(frequency, '2028-03-01', 2028), true);
+  assert.equal(addDays('2028-02-28', 1), '2028-02-29');
+  assert.equal(nextDueDate({ type: 'everyNDays', intervalDays: 400 }, '2028-12-30', 2028), null);
+  assert.equal(nextDueDate(frequency, '2028-12-28', 2028), '2028-12-29');
+  assert.equal(nextDueDate({ type: 'daily' }, '9999-12-31', 9999), null);
+  assert.equal(nextDueDate({ type: 'everyNDays', intervalDays: Number.MAX_SAFE_INTEGER }, '2028-01-02', 2028), null);
+  assert.equal(addDays('0004-02-28', 1), '0004-02-29');
+  assert.equal(datesInYear(1)[0], '0001-01-01');
+  assert.equal(datesInYear(9999).at(-1), '9999-12-31');
+});
+
+test('annual and monthly quota states close after period ends and hide dates after quota is met', () => {
+  const plan = fixture();
+  const interval = plan.tasksById.get('interval')!.task;
+  const monthly = plan.tasksById.get('monthly')!.task;
+  const annual = plan.tasksById.get('annual')!.task;
+  const history = new Set(['monthly|2028-03-02', 'monthly|2028-03-20', 'annual|2028-06-10']);
+  assert.equal(deriveDailyState(interval, '2028-01-01', '2028-01-02', new Set(), 2028), 'missed');
+  assert.equal(deriveDailyState(monthly, '2028-03-12', '2028-04-01', new Set(), 2028), 'period-missed');
+  assert.equal(deriveDailyState(monthly, '2028-03-12', '2028-04-01', history, 2028), 'period-complete');
+  assert.equal(deriveDailyState(monthly, '2028-03-20', '2028-04-01', history, 2028), 'done');
+  assert.equal(deriveDailyState(annual, '2028-12-01', '2029-01-01', new Set(), 2028), 'period-missed');
+  assert.equal(deriveDailyState(annual, '2028-12-01', '2029-01-01', history, 2028), 'period-complete');
+});
+
+test('year detail and category summaries report annual and monthly quota totals', () => {
+  const plan = fixture();
+  const history = new Set(['monthly|2028-03-02', 'monthly|2028-03-20', 'annual|2028-06-10']);
+  const monthly = buildTaskYearPage({ plan, today: '2028-12-31', completed: history, taskId: 'monthly' }) as any;
+  const annual = buildTaskYearPage({ plan, today: '2028-12-31', completed: history, taskId: 'annual' }) as any;
+  assert.equal(monthly.detail.kind, 'monthly');
+  assert.equal(monthly.detail.months[2].done, 2);
+  assert.equal(monthly.detail.months[2].state, 'Met');
+  assert.equal(annual.detail.kind, 'annual');
+  assert.equal(annual.detail.state, 'Complete');
+  assert.equal(annual.detail.date, '2028-06-10');
+  const sectionId = plan.sections[0]!.id;
+  const category = buildYearCategoryPage({ plan, today: '2028-12-31', completed: history, sectionId }) as any;
+  assert.match(category.summary, /1 quota months met/);
+  assert.match(category.summary, /1 \/ 1 annual/);
+  const year = buildYearSummaryPage({ plan, today: '2028-12-31', completed: history }) as any;
+  assert.equal(year.eventDone, 1);
+});

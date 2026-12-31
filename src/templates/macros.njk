@@ -1,0 +1,45 @@
+{% macro board(cells, mode='daily', label='Goal grid', csrf='') %}
+<div class="board board-{{ mode }}" role="group" aria-label="{{ label }}">
+  {% for cell in cells %}
+    {% if cell.kind == 'empty' %}
+      <div class="board-cell empty-cell" aria-hidden="true"></div>
+    {% elif cell.kind == 'goal' %}
+      <div class="board-cell goal-cell"><span class="cell-kicker">{{ 'MAIN GOAL' if mode == 'daily' else 'GOAL' }}</span><strong>{{ cell.label }}</strong></div>
+    {% elif cell.kind == 'section' and cell.count is defined %}
+      <a class="board-cell category-cell" href="{{ cell.url }}" aria-label="{{ cell.label }}: {{ cell.count }}{% if cell.quotaText %}; {{ cell.quotaText }}{% endif %}. Open category.">
+        <strong>{{ cell.label }}</strong><span>{{ cell.count }}</span>{% if cell.quotaText %}<small>{{ cell.quotaText }}</small>{% endif %}
+      </a>
+    {% elif cell.kind == 'section' %}
+      <a class="board-cell category-cell" href="{{ cell.url }}" aria-label="{{ cell.label }}: {{ cell.summary }}. Open category.">
+        <strong>{{ cell.label }}</strong><span>{{ cell.summary }}</span>
+      </a>
+    {% elif cell.kind == 'task' and cell.frequency is defined %}
+      <article class="board-cell task-cell state-{{ cell.state }}">
+        <strong>{{ cell.label }}</strong><small>{{ cell.frequency }}</small><span class="status">{{ cell.status }}</span>
+        {% if cell.readOnly %}<span class="readonly-action">Read-only year</span>
+        {% elif cell.done or cell.due or cell.state == 'available' or cell.state == 'period-missed' %}<form method="post" action="{{ cell.postUrl }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ cell.action }}"><button type="submit" aria-label="{{ cell.actionLabel }}">{{ 'Clear' if cell.action == 'clear' else 'Mark done' }}</button></form>{% endif %}
+      </article>
+    {% elif cell.kind == 'task' %}
+      <article class="board-cell task-cell state-summary">
+        <strong>{{ cell.label }}</strong><span class="status">{{ cell.summary }}</span><small>{{ cell.detail }}</small>
+        <div class="month-strip" aria-label="Monthly progress">{% for month in cell.months %}<span class="month {{ month.state }}" title="{{ month.label }}" aria-label="{{ month.label }}"></span>{% endfor %}</div>
+        <a class="preview-link" href="{{ cell.previewUrl }}" aria-label="View annual details for {{ cell.label }}">Details <span aria-hidden="true">↗</span></a>
+      </article>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro date_controls(model) %}
+<div class="date-tools">
+  <div class="day-links">
+    {% if model.previousDate %}<a class="round-link" href="/days/{{ model.previousDate }}" aria-label="Previous day">← <span>Previous</span></a>{% else %}<span class="round-link disabled" aria-disabled="true">← <span>Previous</span></span>{% endif %}
+    {% if model.todayUrl %}<a class="round-link" href="{{ model.todayUrl }}">Today</a>{% endif %}
+    {% if model.nextDate %}<a class="round-link" href="/days/{{ model.nextDate }}" aria-label="Next day"><span>Next</span> →</a>{% else %}<span class="round-link disabled" aria-disabled="true"><span>Next</span> →</span>{% endif %}
+  </div>
+  <form class="date-picker" method="get" action="{{ model.dateFormUrl }}">
+    <label for="selected-date">Go to date</label><input id="selected-date" type="date" name="date" value="{{ model.dateInput }}" min="{{ model.minDate }}" max="{{ model.maxDate }}" required>
+    <button type="submit">Go</button>
+  </form>
+</div>
+{% endmacro %}

@@ -1,0 +1,19 @@
+{% extends "layout.njk" %}
+{% set activeView = '' %}
+{% block nav %}{% endblock %}
+{% block title %}{{ label }} · {{ year }} details{% endblock %}
+{% block content %}
+<p class="breadcrumb">{{ category }} / {{ goal }}</p>
+<section class="page-heading detail-heading"><p class="eyebrow">TASK YEAR DETAIL · {{ year }}</p><h1>{{ label }}</h1><p class="lede">{{ category }} · {{ frequency }}</p><a class="back-link" href="{{ backUrl }}">← Back to Year Summary</a></section>
+{% if detail.kind == 'scheduled' %}
+  <section class="summary-band"><div><span class="eyebrow">YEAR TOTAL</span><strong>{{ detail.done }} / {{ detail.due }}</strong><span>completed occurrences</span></div></section>
+  <div class="month-grid">{% for month in detail.months %}<section class="month-card"><h2>{{ month.name }}</h2><p><strong>{{ month.done }} / {{ month.due }}</strong> completed</p><p>{{ month.missed }} missed · {{ month.upcoming }} upcoming</p>
+    <ul class="date-list">{% for item in month.dates %}<li><a href="{{ item.url }}">{{ item.label }}</a><span>{{ item.status }}</span></li>{% else %}<li>No scheduled occurrences</li>{% endfor %}</ul>
+  </section>{% endfor %}</div>
+{% elif detail.kind == 'monthly' %}
+  <p class="lede">Target: {{ detail.target }} completion{{ 's' if detail.target != 1 else '' }} each month.</p>
+  <div class="month-grid">{% for month in detail.months %}<section class="month-card"><h2>{{ month.name }}</h2><p><strong>{{ month.done }} / {{ month.target }}</strong> · {{ month.state }}</p><ul class="date-list">{% for item in month.dates %}<li><a href="{{ item.url }}">{{ item.label }}</a><span>Done</span></li>{% else %}<li>No completions recorded</li>{% endfor %}</ul></section>{% endfor %}</div>
+{% else %}
+  <section class="summary-band"><div><span class="eyebrow">ANNUAL EVENT</span><strong>{{ detail.state }}</strong>{% if detail.date %}<span>Completed {{ detail.dateLabel }}</span>{% endif %}</div></section>
+{% endif %}
+{% endblock %}
