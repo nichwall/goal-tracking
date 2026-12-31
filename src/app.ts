@@ -34,7 +34,11 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
   app.get('/healthz', async (_request, reply) => reply.code(200).send({ status: 'ready' }));
   app.get('/', async (_request, reply) => {
     const today = options.today();
-    return reply.redirect(today.slice(0, 4) === String(options.plan.trackingYear) ? `/days/${today}` : '/year');
+    const year = String(options.plan.trackingYear).padStart(4, '0');
+    const firstDay = `${year}-01-01`;
+    const lastDay = `${year}-12-31`;
+    const date = today < firstDay ? firstDay : today > lastDay ? lastDay : today;
+    return reply.redirect(`/days/${date}`);
   });
   app.get('/days', async (request, reply) => {
     const dateValue = (request.query as { date?: unknown }).date;

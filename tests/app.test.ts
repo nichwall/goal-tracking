@@ -68,7 +68,7 @@ test('SSR routes, CSRF, quota limits, backdating, and persistent history work to
     assert.equal(health.headers['set-cookie'], undefined);
     today = '2029-01-01';
     assert.equal((await post('2028-02-29', 'daily')).statusCode, 403);
-    assert.equal((await app.inject('/')).headers.location, '/year');
+    assert.equal((await app.inject('/')).headers.location, '/days/2028-12-31', 'home remains on the nearest daily grid at the end of a past tracking year');
     await app.close();
     store.close();
     store = new SqliteCompletionStore(database);

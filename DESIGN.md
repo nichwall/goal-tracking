@@ -151,7 +151,7 @@ Use Node.js LTS with TypeScript, Fastify for HTTP handling, Nunjucks for server-
 
 | Method and path | Behavior |
 | --- | --- |
-| `GET /` | Redirect to today's daily view if today is in `TRACKING_YEAR`; otherwise redirect to `/year`. |
+| `GET /` | Redirect to today's daily view if today is in `TRACKING_YEAR`; otherwise redirect to the nearest day at the edge of `TRACKING_YEAR`. |
 | `GET /year` | Render the full 9×9 yearly grid summary for the deployment's tracking year. |
 | `GET /year/categories/:sectionId` | Render one category's 3×3 yearly summary for a valid section. |
 | `GET /tasks/:taskId/year` | Render annual detail for one task, with a link back to the yearly grid and links to relevant daily dates. |
@@ -193,6 +193,6 @@ These scenarios are design acceptance criteria, not a request to create or run a
 - At or below the narrow-screen breakpoint, the daily page shows the center 3×3 with one done/due count per category; opening a category shows its corresponding 3×3 and keeps the selected date.
 - At or below the narrow-screen breakpoint, Year Summary shows the center 3×3 with annual category totals; opening a category shows its corresponding task summary grid, and selecting a task preview opens the task year detail.
 - Missing or invalid mounted JSON prevents readiness with a useful validation error; editing a valid mounted file requires a restart before the new plan appears.
-- A JSON `trackingYear` that does not match `TRACKING_YEAR` prevents startup; a deployment for a year before the current user-local year allows browsing but rejects completion changes.
+- A JSON `trackingYear` that does not match `TRACKING_YEAR` prevents startup; a deployment for a year before the current user-local year opens on its final day, allows browsing, and rejects completion changes.
 - Replacing or restarting the container while retaining the database volume preserves completion history; setting `TZ` controls all date calculations without creating a user setting.
 - A removed task is absent from the grid while its stored completion rows remain available if that stable task ID is later restored.

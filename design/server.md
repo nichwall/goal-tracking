@@ -112,7 +112,7 @@ All date validation and period counting must use calendar-date strings, not time
 
 Register the exact routes in DESIGN.md. Use Fastify schemas (or equivalent explicit validators) for path parameters and form bodies; reject malformed values before database work. `sectionId` and `taskId` are looked up in the loaded plan, and nested task routes verify that the task belongs to the requested section.
 
-`GET /` redirects to `/days/YYYY-MM-DD` when the timezone-local date is in the deployment year, otherwise `/year`. `GET /year` renders the full summary. Category and task detail routes return 404 for unknown plan IDs. `GET /days/:date` and category-day routes validate strict dates and render the selected date. 
+`GET /` redirects to `/days/YYYY-MM-DD` for the timezone-local date when it is in the deployment year. If today falls outside that year, redirect to the nearest edge date (`YYYY-01-01` for a future deployment, `YYYY-12-31` for a past deployment), so the home page always opens the Daily Grid. `GET /year` renders the full summary. Category and task detail routes return 404 for unknown plan IDs. `GET /days/:date` and category-day routes validate strict dates and render the selected date.
 
 Each page handler builds a typed view model rather than passing database records directly to Nunjucks:
 
