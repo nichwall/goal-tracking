@@ -10,5 +10,4 @@
 </section>
 {% if readOnly %}<p class="notice" role="status"><strong>Read-only year.</strong> Completion history is available to browse but cannot be changed.</p>{% endif %}
 <section><h2 class="visually-hidden">Tasks in {{ category }}</h2>{{ ui.board(cells, 'daily-section', category + ' daily grid', csrf) }}</section>
-{{ ui.period_goals(quotas) }}
 {% endblock %}

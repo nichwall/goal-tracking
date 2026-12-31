@@ -6,7 +6,7 @@ type Input = { plan: GoalPlan; today: string; completed: CompletionSet };
 type DailyInput = Input & { date: string; readOnly?: boolean };
 type EmptyCell = { kind: "empty" };
 type GoalCell = { kind: "goal"; label: string };
-type DailyTaskCell = { kind: "task"; id: string; label: string; frequency: string; state: DailyTaskState; status: string; due: boolean; done: boolean; postUrl: string; action: "complete" | "clear"; actionLabel: string; readOnly: boolean };
+type DailyTaskCell = { kind: "task"; id: string; label: string; frequency: string; state: DailyTaskState; status: string; progress: string | null; due: boolean; done: boolean; postUrl: string; action: "complete" | "clear"; actionLabel: string; readOnly: boolean };
 type DailyCategoryCell = { kind: "section"; id: string; label: string; url: string; count: string; quotaText: string };
 type YearCategoryCell = { kind: "section"; id: string; label: string; url: string; summary: string };
 type YearTaskCell = { kind: "task"; id: string; label: string; summary: string; detail: string; previewUrl: string; months: Array<{ name: string; state: string; label: string }> };
@@ -42,7 +42,16 @@ function dailyTask(task: Task, input: DailyInput, sectionId?: string): DailyTask
   else if (state === "period-missed") status = "Missed target · backdating is available";
   else if (state === "period-complete") status = "Target met this period";
   else status = "Available this period";
-  return { kind: "task", id: task.id, label: task.label, frequency: frequencyLabel(task.frequency), state, status, due, done,
+  let progress: string | null = null;
+  if (!scheduled) {
+    const frequency = task.frequency;
+    const [start, end] = frequency.type === 'oncePerYear' ? [yearStart(plan.trackingYear), yearEnd(plan.trackingYear)] : monthBounds(plan.trackingYear, monthOf(date));
+    const count = periodRows(completed, task.id, start, end).length;
+    const target = quotaTarget(frequency)!;
+    progress = `${count}/${target} ${frequency.type === 'oncePerYear' ? 'this year' : 'this month'}`;
+    if (state === 'period-complete' && !done) status = 'Target met · can do more';
+  }
+  return { kind: "task", id: task.id, label: task.label, frequency: frequencyLabel(task.frequency), state, status, progress, due, done,
     postUrl: dailyUrl(date, sectionId) + "/tasks/" + enc(task.id), action: done ? "clear" : "complete",
     actionLabel: (done ? "Clear " : "Mark ") + task.label + (done ? " on " : " complete on ") + formatDate(date), readOnly: ro };
 }
@@ -65,7 +74,7 @@ function sectionBoard(section: Section, input: DailyInput, categoryContext = tru
   const map = new Map<number, AnyCell>([[0, { kind: "goal", label: section.goal }]]);
   section.tasks.forEach(t => {
     const cell = dailyTask(t, input, categoryContext ? section.id : undefined);
-    if (cell.state !== "period-complete" || cell.done) map.set(t.cell, cell);
+    map.set(t.cell, cell);
   });
   return asBoard(map);
 }
