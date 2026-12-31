@@ -177,12 +177,7 @@ export function buildYearSummaryPage(input: Input) {
     const cells = yearSectionBoard(section, input), [blockRow, blockCol] = sectionBlocks[section.position]!, br = blockRow * 3, bc = blockCol * 3;
     cells.forEach((cell, i) => { desktop[(br + Math.floor(i / 3)) * 9 + bc + i % 3] = cell; });
   });
-  const tasks = input.plan.sections.flatMap(s => s.tasks);
-  const scheduled = tasks.filter(t => t.frequency.type === "daily");
-  const due = scheduled.reduce((s, t) => s + dueOccurrenceDates(t.frequency, input.plan.trackingYear).length, 0);
-  const done = scheduled.reduce((s, t) => s + dueOccurrenceDates(t.frequency, input.plan.trackingYear).filter(d => isCompleted(input.completed, t.id, d)).length, 0);
   return { year: input.plan.trackingYear, today: input.today, mainGoal: input.plan.mainGoal, cells: asBoard(center), desktopCells: desktop,
-    scheduledDone: done, scheduledDue: due, eventDone: tasks.filter(t => t.frequency.type === "oncePerYear" && periodRows(input.completed, t.id, yearStart(input.plan.trackingYear), yearEnd(input.plan.trackingYear)).length > 0).length,
     yearUrl: "/year", dailyUrl: input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + input.today : "/days/" + yearStart(input.plan.trackingYear) };
 }
 export function buildYearCategoryPage(input: Input & { sectionId: string }) {

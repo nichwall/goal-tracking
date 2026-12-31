@@ -67,7 +67,7 @@ test('year detail and category summaries report annual and monthly quota totals'
   assert.match(category.summary, /1 quota months met/);
   assert.match(category.summary, /1 \/ 1 annual/);
   const year = buildYearSummaryPage({ plan, today: '2028-12-31', completed: history }) as any;
-  assert.equal(year.eventDone, 1);
+  assert.equal(year.cells.length, 9);
 });
 
 test('task overview calendars align weekdays and retain leap days and non-due dates', () => {

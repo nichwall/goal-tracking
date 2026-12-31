@@ -4,11 +4,6 @@
 {% block title %}{{ year }} Year Summary{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">{{ year }} Year Summary</h1>
-<section class="summary-band year-band" aria-label="Annual summary">
-  <div><span class="eyebrow">{{ year }} · SCHEDULED TASKS</span><strong>{{ scheduledDone }} / {{ scheduledDue }}</strong><span>completed occurrences</span></div>
-  <div><span class="eyebrow">YEARLY EVENTS</span><strong>{{ eventDone }}</strong><span>completed</span></div>
-  <p class="legend"><span class="month met"></span> target met <span class="month missed"></span> missed <span class="month future"></span> upcoming</p>
-</section>
 <section class="year-mobile"><h2 class="visually-hidden">Category annual summaries</h2>{{ ui.board(cells, 'year', 'Main goal and annual category summaries', csrf) }}</section>
 <section class="year-desktop"><h2 class="visually-hidden">The full year grid</h2>{{ ui.board(desktopCells, 'year', 'Full annual goal grid', csrf) }}</section>
 {% endblock %}
