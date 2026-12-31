@@ -14,11 +14,15 @@
         <strong>{{ cell.label }}</strong><span>{{ cell.summary }}</span>
       </a>
     {% elif cell.kind == 'task' and cell.frequency is defined %}
-      <article class="board-cell task-cell state-{{ cell.state }}">
+      {% if not cell.readOnly and (cell.done or cell.due or cell.state == 'available' or cell.state == 'period-missed' or cell.state == 'period-complete') %}
+      <form class="board-cell task-cell task-action state-{{ cell.state }}" method="post" action="{{ cell.postUrl }}" aria-label="{{ cell.actionLabel }}">
+        <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ cell.action }}">
+        <button class="task-card-button" type="submit" aria-label="{{ cell.actionLabel }}"><strong>{{ cell.label }}</strong><small>{{ cell.frequency }}</small>{% if cell.progress %}<span class="quota-progress">{{ cell.progress }}</span>{% endif %}<span class="status">{{ cell.status }}</span></button>
+      </form>
+      {% else %}<article class="board-cell task-cell state-{{ cell.state }}">
         <strong>{{ cell.label }}</strong><small>{{ cell.frequency }}</small>{% if cell.progress %}<span class="quota-progress">{{ cell.progress }}</span>{% endif %}<span class="status">{{ cell.status }}</span>
-        {% if cell.readOnly %}<span class="readonly-action">Read-only year</span>
-        {% elif cell.done or cell.due or cell.state == 'available' or cell.state == 'period-missed' %}<form method="post" action="{{ cell.postUrl }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ cell.action }}"><button type="submit" aria-label="{{ cell.actionLabel }}">{{ 'Clear' if cell.action == 'clear' else 'Mark done' }}</button></form>{% endif %}
-      </article>
+        {% if cell.readOnly %}<span class="readonly-action">Read-only year</span>{% endif %}
+      </article>{% endif %}
     {% elif cell.kind == 'task' %}
       <article class="board-cell task-cell state-summary">
         <strong>{{ cell.label }}</strong><span class="status">{{ cell.summary }}</span><small>{{ cell.detail }}</small>
