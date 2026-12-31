@@ -66,3 +66,23 @@ test('year detail and category summaries report annual and monthly quota totals'
   const year = buildYearSummaryPage({ plan, today: '2028-12-31', completed: history }) as any;
   assert.equal(year.eventDone, 1);
 });
+
+test('task overview calendars align weekdays and retain leap days and non-due dates', () => {
+  const plan = fixture();
+  const page = buildTaskYearPage({ plan, today: '2028-03-01', completed: new Set(['interval|2028-01-01']), taskId: 'interval' });
+  const january = page.detail.months[0];
+  assert.equal(january.calendar.length, 42);
+  assert.deepEqual(january.calendar.slice(0, 5), [null, null, null, null, null]);
+  assert.equal(january.calendar[5].date, '2028-01-01');
+  assert.equal(january.calendar[5].state, 'complete');
+  assert.equal(january.calendar[6].state, 'not-due');
+  assert.equal(january.calendar[8].state, 'missed');
+  const february = page.detail.months[1].calendar.filter(Boolean);
+  assert.equal(february.length, 29);
+  assert.equal(february.at(-1).date, '2028-02-29');
+  const today = page.detail.months[2].calendar.find((day: any) => day?.date === '2028-03-01');
+  assert.equal(today.state, 'due');
+  assert.equal(today.today, true);
+  assert.equal(page.summary.done, 1);
+  assert.equal(page.summary.lastCompletion, 'Jan 1');
+});

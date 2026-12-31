@@ -1,19 +1,36 @@
 {% extends "layout.njk" %}
-{% set activeView = '' %}
-{% block nav %}{% endblock %}
+{% block nav %}<span class="deployment-badge">{{ year }} deployment</span>{% endblock %}
 {% block title %}{{ label }} · {{ year }} details{% endblock %}
 {% block content %}
-<p class="breadcrumb">{{ category }} / {{ goal }}</p>
-<section class="page-heading detail-heading"><p class="eyebrow">TASK YEAR DETAIL · {{ year }}</p><h1>{{ label }}</h1><p class="lede">{{ category }} · {{ frequency }}</p><a class="back-link" href="{{ backUrl }}">← Back to Year Summary</a></section>
-{% if detail.kind == 'scheduled' %}
-  <section class="summary-band"><div><span class="eyebrow">YEAR TOTAL</span><strong>{{ detail.done }} / {{ detail.due }}</strong><span>completed occurrences</span></div></section>
-  <div class="month-grid">{% for month in detail.months %}<section class="month-card"><h2>{{ month.name }}</h2><p><strong>{{ month.done }} / {{ month.due }}</strong> completed</p><p>{{ month.missed }} missed · {{ month.upcoming }} upcoming</p>
-    <ul class="date-list">{% for item in month.dates %}<li><a href="{{ item.url }}">{{ item.label }}</a><span>{{ item.status }}</span></li>{% else %}<li>No scheduled occurrences</li>{% endfor %}</ul>
-  </section>{% endfor %}</div>
-{% elif detail.kind == 'monthly' %}
-  <p class="lede">Target: {{ detail.target }} completion{{ 's' if detail.target != 1 else '' }} each month.</p>
-  <div class="month-grid">{% for month in detail.months %}<section class="month-card"><h2>{{ month.name }}</h2><p><strong>{{ month.done }} / {{ month.target }}</strong> · {{ month.state }}</p><ul class="date-list">{% for item in month.dates %}<li><a href="{{ item.url }}">{{ item.label }}</a><span>Done</span></li>{% else %}<li>No completions recorded</li>{% endfor %}</ul></section>{% endfor %}</div>
+<section class="task-year-heading">
+  <p class="eyebrow">TASK YEAR DETAIL</p>
+  <p class="task-breadcrumb">{{ category }} / {{ goal }}</p>
+  <div class="task-title-row"><div><h1>{{ label }}</h1><span class="frequency-badge">{{ frequency }}</span></div><a class="back-link" href="{{ backUrl }}">‹ Year Summary</a></div>
+  <p class="task-subtitle">Task year detail · opened from the task preview</p>
+</section>
+<section class="task-year-stats" aria-label="Annual task statistics">
+  <div class="completion-stat"><div><span class="eyebrow">YEAR COMPLETION</span><strong>{{ summary.done }} / {{ summary.total }} <small>{{ 'occurrences' if detail.kind == 'scheduled' else 'completions' }}</small></strong></div><div class="stat-progress"><progress max="100" value="{{ summary.percent }}" aria-label="Annual completion percentage">{{ summary.percent }}%</progress><span>{{ summary.percent }}%</span></div></div>
+  <div><span class="eyebrow">PAST DUE</span><strong class="missed-text">{{ summary.missed }} <small>{{ summary.missedUnit }}</small></strong></div>
+  <div><span class="eyebrow">TODAY · {{ summary.todayLabel }}</span><strong class="today-text">{{ summary.todayStatus }}</strong></div>
+  <div><span class="eyebrow">LAST COMPLETION</span><strong>{{ summary.lastCompletion }}</strong></div>
+</section>
+{% if detail.kind == 'annual' %}
+<section class="annual-result"><h2>{{ detail.state }}</h2>{% if detail.date %}<p>Completed <a href="/days/{{ detail.date }}">{{ detail.dateLabel }}</a></p>{% else %}<p>One completion can be recorded during {{ year }}.</p>{% endif %}</section>
 {% else %}
-  <section class="summary-band"><div><span class="eyebrow">ANNUAL EVENT</span><strong>{{ detail.state }}</strong>{% if detail.date %}<span>Completed {{ detail.dateLabel }}</span>{% endif %}</div></section>
+<div class="task-month-grid">
+  {% for month in detail.months %}
+  <section class="task-month-card" aria-label="{{ month.name }} {{ year }}">
+    <h2>{{ month.name }}</h2>
+    <div class="task-month-body">
+      <div class="mini-calendar">
+        <div class="calendar-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+        <div class="calendar-days">{% for day in month.calendar %}{% if day %}<a href="{{ day.url }}" class="calendar-day calendar-{{ day.state }}{% if day.today %} calendar-today{% endif %}" title="{{ day.label }}" aria-label="{{ day.label }}"{% if day.today %} aria-current="date"{% endif %}>{{ day.day }}</a>{% else %}<span class="calendar-blank" aria-hidden="true"></span>{% endif %}{% endfor %}</div>
+      </div>
+      <div class="month-stat"><strong>{{ month.done }} / {{ month.due if detail.kind == 'scheduled' else month.target }}</strong><span>{{ 'occurrences complete' if detail.kind == 'scheduled' else 'period completions' }}</span><progress max="100" value="{{ month.percent }}" aria-label="{{ month.name }} completion percentage">{{ month.percent }}%</progress><b>{{ month.percent }}% completion</b>{% if detail.kind == 'scheduled' %}<small>{{ month.missed }} missed · {{ month.upcoming }} upcoming</small>{% else %}<small>{{ month.state }}</small>{% endif %}</div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
 {% endif %}
+<div class="calendar-legend" aria-label="Calendar legend"><span><i class="calendar-complete"></i>Completed</span><span><i class="calendar-missed"></i>Missed</span><span><i class="calendar-due"></i>Due today</span><span><i class="calendar-upcoming"></i>Upcoming / available</span><span><i class="calendar-not-due"></i>Not scheduled</span><p>Return to Year Summary to select another task.</p></div>
 {% endblock %}

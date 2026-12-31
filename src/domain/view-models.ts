@@ -1,5 +1,5 @@
 import type { GoalPlan, Section, Task, Frequency } from "./plan.js";
-import { addDays, isDueOn, monthBounds, monthOf, MONTHS, nextDueDate, quotaTarget, formatDate } from "./calendar.js";
+import { addDays, dateOrdinal, datesInYear, isDueOn, monthBounds, monthOf, MONTHS, nextDueDate, quotaTarget, formatDate } from "./calendar.js";
 import { deriveDailyState, dueOccurrenceDates, isCompleted, periodRows, type CompletionSet, type DailyTaskState } from "./task-state.js";
 
 type Input = { plan: GoalPlan; today: string; completed: CompletionSet };
@@ -182,6 +182,19 @@ export function buildTaskYearPage(input: Input & { taskId: string }) {
   const found = input.plan.tasksById.get(input.taskId);
   if (!found) throw new Error("Unknown task");
   const task = found.task, year = input.plan.trackingYear, frequency = frequencyLabel(task.frequency);
+  const allDates = datesInYear(year);
+  const history = periodRows(input.completed, task.id, yearStart(year), yearEnd(year));
+  const calendarMonth = (month: number) => {
+    const dates = allDates.filter(date => monthOf(date) === month);
+    const offset = ((dateOrdinal(dates[0]!) + 3) % 7 + 7) % 7;
+    const days = dates.map(date => {
+      const state = deriveDailyState(task, date, input.today, input.completed, year);
+      const scheduled = task.frequency.type === 'daily' || task.frequency.type === 'everyNDays';
+      const status = state === 'done' ? 'Completed' : state === 'not-due' ? 'Not scheduled' : scheduled ? date < input.today ? 'Missed' : date === input.today ? 'Due today' : 'Upcoming' : state === 'period-complete' ? 'Period target met' : 'Available in this period';
+      return { date, day: Number(date.slice(8)), url: '/days/' + date, state: state === 'done' ? 'complete' : state === 'missed' ? 'missed' : state === 'due' && date === input.today ? 'due' : state === 'not-due' ? 'not-due' : 'upcoming', today: date === input.today, label: formatDate(date) + ': ' + status };
+    });
+    return [...Array.from({ length: offset }, () => null), ...days, ...Array.from({ length: 42 - offset - days.length }, () => null)];
+  };
   let detail: any;
   if (task.frequency.type === "daily" || task.frequency.type === "everyNDays") {
     const due = dueOccurrenceDates(task.frequency, year);
@@ -189,8 +202,8 @@ export function buildTaskYearPage(input: Input & { taskId: string }) {
       months: MONTHS.map((name, i) => {
         const [a, b] = monthBounds(year, i + 1), dates = due.filter(d => d >= a && d <= b);
         const done = dates.filter(d => isCompleted(input.completed, task.id, d)).length;
-        return { name, done, due: dates.length, missed: dates.filter(d => d < input.today && !isCompleted(input.completed, task.id, d)).length,
-          upcoming: dates.filter(d => d >= input.today).length,
+        return { name, done, due: dates.length, calendar: calendarMonth(i + 1), percent: Math.round(done * 100 / Math.max(1, dates.length)), missed: dates.filter(d => d < input.today && !isCompleted(input.completed, task.id, d)).length,
+          upcoming: dates.filter(d => d >= input.today && !isCompleted(input.completed, task.id, d)).length,
           dates: dates.map(d => ({ date: d, label: formatDate(d, { month: "short", day: "numeric" }), status: isCompleted(input.completed, task.id, d) ? "Done" : d < input.today ? "Missed" : "Due", url: "/days/" + d })) };
       }) };
   } else if (task.frequency.type === "oncePerYear") {
@@ -200,9 +213,16 @@ export function buildTaskYearPage(input: Input & { taskId: string }) {
     const target = task.frequency.type === "twicePerMonth" ? 2 : 1;
     detail = { kind: "monthly", target, months: MONTHS.map((name, i) => {
       const [a, b] = monthBounds(year, i + 1), rows = periodRows(input.completed, task.id, a, b);
-      return { name, done: rows.length, target, state: rows.length >= target ? "Met" : b < input.today ? "Missed" : "In progress",
+      return { name, done: rows.length, target, calendar: calendarMonth(i + 1), percent: Math.min(100, Math.round(rows.length * 100 / target)), state: rows.length >= target ? "Met" : b < input.today ? "Missed" : "In progress",
         dates: rows.map(d => ({ date: d, label: formatDate(d, { month: "short", day: "numeric" }), url: "/days/" + d })) };
     }) };
   }
-  return { year, label: task.label, category: found.section.category, goal: found.section.goal, frequency, backUrl: "/year", detail };
+  const scheduled = detail.kind === 'scheduled';
+  const total = scheduled ? detail.due : detail.kind === 'annual' ? 1 : detail.target * 12;
+  const done = scheduled ? detail.done : history.length;
+  const missed = scheduled ? detail.months.reduce((sum: number, month: { missed: number }) => sum + month.missed, 0) : detail.kind === 'annual' ? detail.state === 'Missed' ? 1 : 0 : detail.months.filter((month: { state: string }) => month.state === 'Missed').length;
+  const todayState = input.today >= yearStart(year) && input.today <= yearEnd(year) ? deriveDailyState(task, input.today, input.today, input.completed, year) : null;
+  const todayStatus = todayState === null ? 'Outside tracking year' : todayState === 'done' ? 'Complete' : todayState === 'not-due' ? 'Not scheduled' : todayState === 'period-complete' ? 'Target met' : 'Not complete yet';
+  return { year, label: task.label, category: found.section.category, goal: found.section.goal, frequency, backUrl: "/year", detail,
+    summary: { done, total, percent: Math.min(100, Math.round(done * 100 / Math.max(1, total))), missed, missedUnit: scheduled ? 'occurrences' : 'periods', todayLabel: formatDate(input.today, { month: 'short', day: 'numeric' }), todayStatus, lastCompletion: history.length ? formatDate(history.at(-1)!, { month: 'short', day: 'numeric' }) : 'None yet' } };
 }
