@@ -11,7 +11,4 @@
 </section>
 <section class="year-mobile"><h2 class="visually-hidden">Category annual summaries</h2>{{ ui.board(cells, 'year', 'Main goal and annual category summaries', csrf) }}</section>
 <section class="year-desktop"><h2 class="section-title">The full year grid</h2>{{ ui.board(desktopCells, 'year', 'Full annual goal grid', csrf) }}</section>
-<details class="date-index"><summary>Browse every date in {{ year }}</summary>
-  <div class="date-months">{% for month in dateMonths %}<section><h2>{{ month.name }}</h2><ul>{% for item in month.dates %}<li><a href="{{ item.url }}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endfor %}</div>
-</details>
 {% endblock %}

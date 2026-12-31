@@ -1,5 +1,5 @@
 import type { GoalPlan, Section, Task, Frequency } from "./plan.js";
-import { addDays, datesInYear, isDueOn, monthBounds, monthOf, MONTHS, nextDueDate, quotaTarget, formatDate } from "./calendar.js";
+import { addDays, isDueOn, monthBounds, monthOf, MONTHS, nextDueDate, quotaTarget, formatDate } from "./calendar.js";
 import { deriveDailyState, dueOccurrenceDates, isCompleted, periodRows, type CompletionSet, type DailyTaskState } from "./task-state.js";
 
 type Input = { plan: GoalPlan; today: string; completed: CompletionSet };
@@ -171,8 +171,7 @@ export function buildYearSummaryPage(input: Input) {
   const done = scheduled.reduce((s, t) => s + dueOccurrenceDates(t.frequency, input.plan.trackingYear).filter(d => isCompleted(input.completed, t.id, d)).length, 0);
   return { year: input.plan.trackingYear, today: input.today, mainGoal: input.plan.mainGoal, cells: asBoard(center), desktopCells: desktop,
     scheduledDone: done, scheduledDue: due, eventDone: tasks.filter(t => t.frequency.type === "oncePerYear" && periodRows(input.completed, t.id, yearStart(input.plan.trackingYear), yearEnd(input.plan.trackingYear)).length > 0).length,
-    yearUrl: "/year", dailyUrl: input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + input.today : "/days/" + yearStart(input.plan.trackingYear),
-    dateMonths: MONTHS.map((name, i) => ({ name, dates: datesInYear(input.plan.trackingYear).filter(date => Number(date.slice(5, 7)) === i + 1).map(date => ({ date, label: formatDate(date, { weekday: "short", month: "short", day: "numeric" }), url: "/days/" + date })) })) };
+    yearUrl: "/year", dailyUrl: input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + input.today : "/days/" + yearStart(input.plan.trackingYear) };
 }
 export function buildYearCategoryPage(input: Input & { sectionId: string }) {
   const section = input.plan.sectionsById.get(input.sectionId);

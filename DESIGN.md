@@ -21,7 +21,7 @@ The JSON file uses positions `1` through `8` for the surrounding cells, clockwis
 
 ### 2.2 Daily view and year overview
 
-The deployment serves one configured calendar year only. Its year overview links to each date in that year, and previous/next-day controls and a date picker stay within that year. There is no in-app year selector or cross-deployment history view. A separate deployment and goal file can be associated with another year. A deployment whose tracking year is earlier than the current year in the `TZ` timezone is read-only; a deployment for the current or a future year can record changes.
+The deployment serves one configured calendar year only. Previous/next-day controls and the Daily Grid date picker stay within that year. There is no in-app year selector or cross-deployment history view. A separate deployment and goal file can be associated with another year. A deployment whose tracking year is earlier than the current year in the `TZ` timezone is read-only; a deployment for the current or a future year can record changes.
 
 The daily view opens on today's date when today is in the configured year. Otherwise, the root page opens the yearly summary. Day navigation is bounded by January 1 and December 31 of the configured year. The Daily Grid has a date selector and previous/next-day controls so the user can record or clear a completion for today or backdate it to another date in the deployment year.
 
