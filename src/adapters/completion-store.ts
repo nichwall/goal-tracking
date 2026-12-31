@@ -46,7 +46,7 @@ export class SqliteCompletionStore implements CompletionStore {
       }
       const existing = this.db.prepare('SELECT 1 FROM completions WHERE task_id = ? AND completed_on = ?').get(taskId, date);
       if (existing) return;
-      if ((frequency.type === 'daily' || frequency.type === 'everyNDays') && !this.isDue(frequency, year, date)) throw new CompletionMutationError('not-due');
+      if (frequency.type === 'daily' && !this.isDue(frequency, year, date)) throw new CompletionMutationError('not-due');
       // Period targets describe a goal, not a write limit. Each date remains a
       // separate boolean completion, so additional dates in the period count.
       this.db.prepare('INSERT INTO completions(task_id, completed_on) VALUES (?, ?)').run(taskId, date);

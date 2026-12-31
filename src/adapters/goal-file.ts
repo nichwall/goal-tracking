@@ -131,10 +131,10 @@ export function parseGoalPlan(input: unknown, trackingYear: number): GoalPlan {
               case "oncePerYear": frequency = Object.freeze({ type: "oncePerYear" }); break;
               case "oncePerMonth": frequency = Object.freeze({ type: "oncePerMonth" }); break;
               case "twicePerMonth": frequency = Object.freeze({ type: "twicePerMonth" }); break;
-              case "everyNDays": {
-                const interval = rawFrequency.intervalDays;
-                if (typeof interval !== "number" || !Number.isSafeInteger(interval) || interval <= 0) add(`${taskPath}/frequency/intervalDays`, "frequency.intervalDays.positiveInteger", "must be a positive integer");
-                else frequency = Object.freeze({ type: "everyNDays", intervalDays: interval });
+              case "timesPerMonth": {
+                const count = rawFrequency.count;
+                if (typeof count !== "number" || !Number.isSafeInteger(count) || count <= 0) add(`${taskPath}/frequency/count`, "frequency.count.positiveInteger", "must be a positive integer");
+                else frequency = Object.freeze({ type: "timesPerMonth", count });
                 break;
               }
               default: add(`${taskPath}/frequency/type`, "frequency.type.known", "must be a supported frequency type");

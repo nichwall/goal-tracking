@@ -27,7 +27,7 @@ The daily view opens on today's date when today is in the configured year. Other
 
 The upper-right view switch has exactly two options: `Daily Grid` and `Year Summary`. Daily Grid opens the selected date; Year Summary opens the full yearly grid summary. Selecting a task's preview icon in Year Summary opens its task year detail. That detail has one return navigation target: Year Summary.
 
-On wide screens, the daily view renders the full 9×9 grid. At a narrow-screen breakpoint of 48rem (768px) or less, it renders only the center 3×3: the main goal is at the center, and each of the eight category cells shows `tasks done / tasks due` for that date. The count includes only daily and every-N-days tasks due on the selected date. Period-quota tasks are excluded from this count and shown separately with their current period progress and availability or completion state. A category tile links to a view of its corresponding outer 3×3 section; that view keeps the selected date and has a link back to the main category grid. The layout is selected with responsive CSS; JavaScript may enhance navigation but is not required for the server-rendered route to work.
+On wide screens, the daily view renders the full 9×9 grid. At a narrow-screen breakpoint of 48rem (768px) or less, it renders only the center 3×3: the main goal is at the center, and each of the eight category cells shows `tasks done / tasks due` for that date. The count includes only daily tasks. Monthly-goal tasks (`timesPerMonth`, `oncePerMonth`, `twicePerMonth`) and annual-goal tasks are excluded from this count and remain visible in their category grid with period progress. A category tile links to a view of its corresponding outer 3×3 section; that view keeps the selected date and has a link back to the main category grid. The layout is selected with responsive CSS; JavaScript may enhance navigation but is not required for the server-rendered route to work.
 
 For a task with a scheduled occurrence:
 
@@ -41,9 +41,9 @@ Period-goal tasks do not have fixed due dates. A `oncePerYear` task has a target
 
 If the end of a monthly period passes before its target is met, the task is shown as missed for that month. Backdated completion is allowed, so filling the remaining quota can resolve that missed status. An unfinished annual quota is shown as missed after the configured year ends. Period progress is shown separately from daily due-task counts, such as `1/2 this month`.
 
-The yearly grid summary keeps the full 9×9 layout on wide screens and summarizes each task cell over the deployment year. Daily and every-N-days tasks show completed occurrences out of due occurrences, a completion percentage, and a twelve-month progress strip. Monthly goal tasks show how many distinct months met target out of twelve; extra completion dates within a month do not increase yearly progress beyond one met month, while the month detail still shows every completed date and its raw count. `oncePerYear` tasks show `0/1` or `1/1` and their completion date when complete. On narrow screens, Year Summary shows the center 3×3 with annual totals for each category; selecting a category opens its corresponding outer 3×3 with annual task summaries. Only Year Summary task cells have a distinct preview icon; selecting it opens that task's year detail without changing completion state. Daily Grid task cells have completion controls only. The daily category counts exclude period-goal tasks; their current period progress and availability state are shown separately.
+The yearly grid summary keeps the full 9×9 layout on wide screens and summarizes each task cell over the deployment year. Daily tasks show completed occurrences out of due occurrences, a completion percentage, and a twelve-month progress strip. Monthly goal tasks, including `timesPerMonth`, show how many distinct months met target out of twelve; extra completion dates within a month do not increase yearly progress beyond one met month, while month detail shows every completed date and its raw count. `oncePerYear` tasks show `0/1` or `1/1` and their completion date when complete. On narrow screens, Year Summary shows the center 3×3 with annual totals for each category; selecting a category opens its corresponding outer 3×3 with annual task summaries. Only Year Summary task cells have a distinct preview icon; selecting it opens that task's year detail without changing completion state. Daily Grid task cells have completion controls only. The daily category counts exclude period-goal tasks; their current period progress and availability state are shown separately.
 
-The task year detail focuses on one selected task. For daily or every-N-days tasks it shows the annual completion total and month-by-month daily status; for monthly quota tasks it shows each month's quota progress; for an annual event it shows whether it is open, missed, or complete and its completion date. On mobile, month details stack vertically. It is opened from the task preview icon and links back only to the full yearly grid.
+The task year detail focuses on one selected task. For daily tasks it shows the annual completion total and month-by-month daily status; for monthly goal tasks it shows each month's goal progress and checked dates; for an annual event it shows whether it is open, missed, or complete and its completion date. On mobile, month details stack vertically. It is opened from the task preview icon and links back only to the full yearly grid.
 
 ### 2.3 Interaction
 
@@ -84,13 +84,13 @@ Frequency variants are:
 
 ```json
 { "type": "daily" }
-{ "type": "everyNDays", "intervalDays": 3 }
+{ "type": "timesPerMonth", "count": 10 }
 { "type": "oncePerYear" }
 { "type": "oncePerMonth" }
 { "type": "twicePerMonth" }
 ```
 
-`intervalDays` must be a positive integer. The deployment's `trackingYear` is evaluated independently: daily tasks are due every date in that year; every-N-days tasks are due on January 1 and every Nth day thereafter (January 1 + N days, +2N days, and so on). Period-quota tasks can be completed on any date in their year or month. Their targets are fixed by type: one in the year, one in each month, or two on distinct dates in each month.
+`count` must be a positive integer. `timesPerMonth` is a monthly goal with that many completions as its target; for example, a former “every 3 days” cadence is represented as `10 times per month`. The count is a goal, not a cap. Daily tasks are due every date in the deployment year. Monthly-goal tasks can be completed on any date in their month, and annual-goal tasks on any date in their year. Their targets are `count` per month, one per month, two per month, or one per year according to type. Every task/date remains a boolean completion.
 
 The complete file must have exactly eight sections with unique positions, no duplicate IDs, no more than eight tasks in a section, and no duplicate task cells in a section. Unknown schema versions and unknown frequency types are startup errors. Text is plain text, escaped by the renderer; source data cannot supply markup or executable content.
 
@@ -184,7 +184,7 @@ The image exposes port `3000`. Operators should bind it only to a trusted networ
 These scenarios are design acceptance criteria, not a request to create or run automated tests:
 
 - A valid file with eight sections and zero through eight tasks per section loads and renders in the specified positions.
-- A task due every three days is due January 1, January 4, January 7, and so on, including in leap years.
+- A `timesPerMonth` task with target `10` accepts ten or more distinct completion dates in each month, with progress shown against ten.
 - A due task left incomplete is shown incomplete on its date and missed after that date passes in the configured timezone; an intervening date shows not applicable and the next due date.
 - A `oncePerYear` task can be completed on any date in the deployment year, appears only on its completion date afterward, and can be completed once in a separate deployment for another year.
 - `oncePerMonth`, `twicePerMonth`, and `oncePerYear` tasks permit completion on any distinct date in the period without a cap. They show count against the goal (which can exceed it), become missed after an unmet period ends, and allow backdated completions.

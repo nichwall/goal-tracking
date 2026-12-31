@@ -17,10 +17,10 @@
       {% if not cell.readOnly and (cell.done or cell.due or cell.state == 'available' or cell.state == 'period-missed' or cell.state == 'period-complete') %}
       <form class="board-cell task-cell task-action state-{{ cell.state }}" method="post" action="{{ cell.postUrl }}" aria-label="{{ cell.actionLabel }}">
         <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ cell.action }}">
-        <button class="task-card-button" type="submit" aria-label="{{ cell.actionLabel }}"><strong>{{ cell.label }}</strong><small>{{ cell.frequency }}</small>{% if cell.progress %}<span class="quota-progress">{{ cell.progress }}</span>{% endif %}<span class="status">{{ cell.status }}</span></button>
+        <button class="task-card-button" type="submit" aria-label="{{ cell.actionLabel }}"><strong>{{ cell.label }}</strong><small>{{ cell.frequency }}</small>{% if cell.progress %}<span class="quota-progress">{{ cell.progress }}</span>{% endif %}{% if cell.status %}<span class="status">{{ cell.status }}</span>{% endif %}</button>
       </form>
       {% else %}<article class="board-cell task-cell state-{{ cell.state }}">
-        <strong>{{ cell.label }}</strong><small>{{ cell.frequency }}</small>{% if cell.progress %}<span class="quota-progress">{{ cell.progress }}</span>{% endif %}<span class="status">{{ cell.status }}</span>
+        <strong>{{ cell.label }}</strong><small>{{ cell.frequency }}</small>{% if cell.progress %}<span class="quota-progress">{{ cell.progress }}</span>{% endif %}{% if cell.status %}<span class="status">{{ cell.status }}</span>{% endif %}
         {% if cell.readOnly %}<span class="readonly-action">Read-only year</span>{% endif %}
       </article>{% endif %}
     {% elif cell.kind == 'task' %}

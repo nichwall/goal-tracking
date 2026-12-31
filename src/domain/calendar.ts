@@ -53,21 +53,18 @@ export function datesInYear(year: number): string[] {
 export function isDueOn(frequency: Frequency, date: string, year: number): boolean {
   if (!isValidIsoDate(date, year)) return false;
   if (frequency.type === "daily") return true;
-  if (frequency.type === "everyNDays") return daysBetween(isoDate(year, 1, 1), date) % frequency.intervalDays === 0;
+  if (frequency.type === "timesPerMonth") return false;
   return false;
 }
 
 export function nextDueDate(frequency: Frequency, date: string, year: number, includeDate = false): string | null {
-  if (frequency.type !== "daily" && frequency.type !== "everyNDays") return null;
+  if (frequency.type !== "daily") return null;
   if (!isValidIsoDate(date, year) || (!includeDate && date === isoDate(year, 12, 31))) return null;
   const start = includeDate ? date : addDays(date, 1);
   const end = isoDate(year, 12, 31);
   if (start > end) return null;
   if (frequency.type === "daily") return start;
-  const offset = daysBetween(isoDate(year, 1, 1), start);
-  const delta = (frequency.intervalDays - (offset % frequency.intervalDays)) % frequency.intervalDays;
-  if (delta > daysBetween(start, end)) return null;
-  return addDays(start, delta);
+  return null;
 }
 
 export function quotaTarget(frequency: Frequency): number | null {
@@ -75,6 +72,7 @@ export function quotaTarget(frequency: Frequency): number | null {
     case "oncePerYear":
     case "oncePerMonth": return 1;
     case "twicePerMonth": return 2;
+    case "timesPerMonth": return frequency.count;
     default: return null;
   }
 }

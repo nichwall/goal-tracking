@@ -29,13 +29,13 @@ test('period goal writes are unlimited across dates and idempotent on the same d
   } finally { store.close(); }
 });
 
-test('past year is read only and every-N-day dates follow January 1 anchor', () => {
+test('past year is read only and monthly quotas accept completions on any date', () => {
   const { store } = setup();
   try {
     assert.throws(() => store.mutate('task', '2027-01-01', 'complete', { type: 'daily' }, 2027, false), (error: unknown) => error instanceof CompletionMutationError && error.code === 'read-only');
-    const frequency = { type: 'everyNDays', intervalDays: 3 } as const;
-    assert.throws(() => store.mutate('task', '2027-01-02', 'complete', frequency, 2027, true), (error: unknown) => error instanceof CompletionMutationError && error.code === 'not-due');
+    const frequency = { type: 'timesPerMonth', count: 10 } as const;
+    store.mutate('task', '2027-01-02', 'complete', frequency, 2027, true);
     store.mutate('task', '2027-01-04', 'complete', frequency, 2027, true);
-    assert.equal(store.getCompletions('2027-01-01', '2027-01-31').length, 1);
+    assert.equal(store.getCompletions('2027-01-01', '2027-01-31').length, 2);
   } finally { store.close(); }
 });

@@ -15,7 +15,7 @@ The following TypeScript shape is the intended public API. `Readonly` is recursi
 ```ts
 type Frequency =
   | Readonly<{ type: "daily" }>
-  | Readonly<{ type: "everyNDays"; intervalDays: number }>
+  | Readonly<{ type: "timesPerMonth"; count: number }>
   | Readonly<{ type: "oncePerYear" }>
   | Readonly<{ type: "oncePerMonth" }>
   | Readonly<{ type: "twicePerMonth" }>;
@@ -95,14 +95,14 @@ Validation rules:
 | section | Required fields `id`, `position`, `category`, `goal`, `tasks`; string ID, category and goal with non-empty category and goal; integer position 1–8; unique section ID and position. (Recommended policy: reject unknown keys.) |
 | `tasks` | Array with zero through eight plain objects. |
 | task | Required fields `id`, `label`, `cell`, `frequency`; globally unique string ID; non-empty string label; integer cell 1–8; unique cell within its section. (Recommended policy: reject unknown keys.) |
-| `frequency` | Plain object with a known `type`. `everyNDays.intervalDays` is a positive integer. (Recommended policy: reject unknown properties and require the variant's exact property set.) |
+| `frequency` | Plain object with a known `type`. `timesPerMonth.count` is a positive integer. (Recommended policy: reject unknown properties and require the variant's exact property set.) |
 
 “Non-empty” must follow the product contract's meaning; DESIGN.md does not define whitespace treatment. One proposed interpretation is at least one non-whitespace character while preserving the original text for rendering. IDs are stable globally unique strings and are not silently lowercased or normalized. A bounded identifier format (for example ASCII letters, digits, hyphen, and underscore, with leading alphanumeric and maximum length 100) would prevent pathological IDs and route ambiguity, but DESIGN.md does not require it. Confirm this parser-level policy before implementation. If arbitrary strings are retained, route handlers must encode IDs consistently.
 
-For each violation, emit a diagnostic with `path` (JSON Pointer style, such as `/sections/2/tasks/0/frequency/intervalDays`), a stable `rule` identifier, and a concise safe `message`. Paths use zero-based array indices because they identify the actual source location. Example:
+For each violation, emit a diagnostic with `path` (JSON Pointer style, such as `/sections/2/tasks/0/frequency/count`), a stable `rule` identifier, and a concise safe `message`. Paths use zero-based array indices because they identify the actual source location. Example:
 
 ```text
-/sections/2/tasks/0/frequency/intervalDays: must be a positive integer (frequency.intervalDays.positiveInteger)
+/sections/2/tasks/0/frequency/count: must be a positive integer (frequency.count.positiveInteger)
 ```
 
 Diagnostics should distinguish missing, wrong type, range/enum, unknown key, duplicate ID/position/cell, count, and cross-setting mismatch. For duplicates, report both the later location and the first location where useful, without including either value. Avoid stopping at the first field error, but if a parent has the wrong type, do not generate cascading child errors for that parent. `GoalFileError` is for startup/operator diagnostics; route handlers should never serialize it directly.
@@ -123,7 +123,7 @@ Use one small pure helper in the view-model layer to map a section/task into the
 
 The startup composition root calls `loadGoalPlan` once using `/run/config/goals.json` and `process.env.TRACKING_YEAR`. It passes the resulting immutable plan to scheduling, view-model, and route services through dependency injection. `TRACKING_YEAR` validation and the file's year agreement happen before Fastify listens and before readiness can report healthy.
 
-The scheduling layer receives `Frequency` as a discriminated union and uses the configured year for date calculations. For `everyNDays`, its anchor is January 1 of the plan year and due dates are day offsets divisible by `intervalDays`; the parser validates the interval but does not calculate dates. Period quota targets and completion availability also remain scheduling/domain logic, not parser transformations.
+The scheduling layer receives `Frequency` as a discriminated union and uses the configured year for date calculations. For `timesPerMonth`, `count` is the monthly goal target, not a cap; parser validates the positive count while period progress and availability remain in domain logic. Period quota targets and completion availability also remain scheduling/domain logic, not parser transformations.
 
 POST handlers resolve a task by `tasksById`, validate that it belongs to the route's section when the category route is used, and ask scheduling/domain logic whether the selected date permits the requested operation. The parser's indexes ensure an unknown task cannot be mistaken for a removed task still present only in SQLite. Read-only views join current plan tasks to completion rows by stable task ID; orphan completion rows remain in storage and are not exposed as grid tasks.
 

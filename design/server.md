@@ -63,7 +63,7 @@ interface GoalTask {
 
 type Frequency =
   | { type: 'daily' }
-  | { type: 'everyNDays'; intervalDays: number }
+  | { type: 'timesPerMonth'; count: number }
   | { type: 'oncePerYear' }
   | { type: 'oncePerMonth' }
   | { type: 'twicePerMonth' };
@@ -87,11 +87,11 @@ A missing, unreadable, malformed, or invalid plan prevents listening/readiness. 
 
 All route dates and stored dates are strict ISO calendar dates (`YYYY-MM-DD`) with no time or offset. Validate the exact string, parse its year/month/day components, and round-trip the formatted value to reject impossible dates such as February 30. Reject values outside the configured year. Do not use JavaScript `Date` parsing on bare ISO dates as a source of local-day semantics.
 
-Implement calendar operations on date components or integer day ordinals. For every-N-days scheduling, compare the selected date's ordinal with January 1's ordinal and require a nonnegative difference divisible by `intervalDays`; this naturally handles leap years. Daily tasks are due on every date. Monthly quota periods are `(year, month)` and the annual quota period is `trackingYear`.
+Implement calendar operations on date components or integer day ordinals. Daily tasks are due on every date. `timesPerMonth` is a monthly goal target, available on any date and with no completion cap. Monthly quota periods are `(year, month)` and the annual quota period is `trackingYear`.
 
 Resolve `today` by formatting the current instant in the configured IANA timezone. This value alone controls whether due occurrences are past/missed, whether the root chooses daily versus year, and whether a deployment is read-only (`trackingYear < local current year`). The server must avoid midnight ambiguity by comparing date-only strings/ordinals after deriving that local date. The daily route remains browsable for any configured date even when the deployment is read-only.
 
-For scheduled daily/every-N-days tasks, derive status in this order: completion row means complete; otherwise due and earlier than local today means missed; otherwise due means incomplete; otherwise not applicable, with the next due date and days-until-due if one exists within the year. For quotas, count rows in the current period. Below target, show progress and availability for the selected date; at target, show only recorded completion dates as completed. An unmet monthly quota becomes missed only after its month ends, and annual quota only after the configured year ends. A backdated completion can change that derived result immediately. Keep these rules in domain services so route and view behavior cannot diverge.
+For daily tasks, derive status in this order: completion row means complete; otherwise due and earlier than local today means missed; otherwise due means incomplete; otherwise not applicable, with the next due date and days-until-due if one exists within the year. For quotas, count rows in the current period. Below target, show progress and availability for the selected date; at target, show only recorded completion dates as completed. An unmet monthly quota becomes missed only after its month ends, and annual quota only after the configured year ends. A backdated completion can change that derived result immediately. Keep these rules in domain services so route and view behavior cannot diverge.
 
 ## SQLite and transaction semantics
 
@@ -103,7 +103,7 @@ A POST operation runs in a SQLite write transaction (prefer `BEGIN IMMEDIATE` so
 
 1. Recheck deployment writability and validate the action, task, section membership, route date, and task schedule against the immutable plan/current local year.
 2. For `clear`, delete the `(task_id, completed_on)` row; a missing row is an idempotent clear.
-3. For `complete`, first treat an existing row as idempotent success. For daily/every-N-days tasks, require the date to be due. Period-goal tasks accept every distinct date in their year/month period without a count cap; the target is for progress display only.
+3. For `complete`, first treat an existing row as idempotent success. For daily tasks, require the date to be due. Period-goal tasks accept every distinct date in their year/month period without a count cap; the target is for progress display only.
 4. Commit before issuing the redirect. Roll back on validation or persistence errors.
 
 All date validation and period counting must use calendar-date strings, not timestamps. Map uniqueness/busy errors to safe user-facing outcomes; never expose SQL or database paths. Under the single-process deployment model, the transaction provides atomic quota consumption even if the user submits twice quickly. If multiple processes share one SQLite volume, SQLite still serializes writes, but operations must retain `BEGIN IMMEDIATE` and handle busy timeout exhaustion cleanly.
@@ -112,12 +112,12 @@ All date validation and period counting must use calendar-date strings, not time
 
 Register the exact routes in DESIGN.md. Use Fastify schemas (or equivalent explicit validators) for path parameters and form bodies; reject malformed values before database work. `sectionId` and `taskId` are looked up in the loaded plan, and nested task routes verify that the task belongs to the requested section.
 
-`GET /` redirects to `/days/YYYY-MM-DD` when the timezone-local date is in the deployment year, otherwise `/year`. `GET /year` renders the full summary. Category and task detail routes return 404 for unknown plan IDs. `GET /days/:date` and category-day routes validate strict dates and render the selected date. Every-N-days next-occurrence search is bounded by December 31.
+`GET /` redirects to `/days/YYYY-MM-DD` when the timezone-local date is in the deployment year, otherwise `/year`. `GET /year` renders the full summary. Category and task detail routes return 404 for unknown plan IDs. `GET /days/:date` and category-day routes validate strict dates and render the selected date. 
 
 Each page handler builds a typed view model rather than passing database records directly to Nunjucks:
 
 - Daily full grid: main goal, eight section cells, task cell coordinates, labels, frequency text, current status, completion form action, and CSRF token.
-- Daily category overview: eight category tiles with `done/due` counts for daily/every-N-days tasks only, plus a separate list of quota progress/availability per category.
+- Daily category overview: eight category tiles with `done/due` counts for daily tasks only, plus a separate list of quota progress/availability per category.
 - Daily category detail: one outer 3×3 with category goal in the center and task states/forms for the selected date.
 - Year summary: full-grid annual aggregates (due/completed/percentage/month strip for scheduled tasks; monthly target attainment for monthly quotas; `0/1` or `1/1` and date for annual quotas).
 - Year category: the corresponding outer 3×3 annual task summary.

@@ -3,7 +3,7 @@ export type CellPosition = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export type Frequency =
   | Readonly<{ type: "daily" }>
-  | Readonly<{ type: "everyNDays"; intervalDays: number }>
+  | Readonly<{ type: "timesPerMonth"; count: number }>
   | Readonly<{ type: "oncePerYear" }>
   | Readonly<{ type: "oncePerMonth" }>
   | Readonly<{ type: "twicePerMonth" }>;

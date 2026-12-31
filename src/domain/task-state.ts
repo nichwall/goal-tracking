@@ -21,7 +21,7 @@ export function periodRows(completed: CompletionSet, taskId: string, start: stri
 export function deriveDailyState(task: Task, date: string, today: string, completed: CompletionSet, year: number): DailyTaskState {
   const done = isCompleted(completed, task.id, date);
   const f = task.frequency;
-  if (f.type === "daily" || f.type === "everyNDays") {
+  if (f.type === "daily") {
     if (done) return "done";
     if (!isDueOn(f, date, year)) return "not-due";
     return date < today ? "missed" : "due";
@@ -48,6 +48,6 @@ export function stateLabel(state: DailyTaskState, dateLabel: string): string {
 }
 
 export function dueOccurrenceDates(frequency: Frequency, year: number): string[] {
-  if (frequency.type !== "daily" && frequency.type !== "everyNDays") return [];
+  if (frequency.type !== "daily") return [];
   return datesInYear(year).filter(date => isDueOn(frequency, date, year));
 }

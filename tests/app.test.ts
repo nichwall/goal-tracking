@@ -13,7 +13,7 @@ test('SSR routes, CSRF, quota limits, backdating, and persistent history work to
   input.mainGoal = '<script>alert("goal")</script>';
   input.sections[0].tasks = [
     { id: 'daily', label: '<b>Daily</b>', cell: 1, frequency: { type: 'daily' } },
-    { id: 'interval', label: 'Interval', cell: 2, frequency: { type: 'everyNDays', intervalDays: 3 } },
+    { id: 'interval', label: 'Interval', cell: 2, frequency: { type: 'timesPerMonth', count: 10 } },
     { id: 'monthly', label: 'Monthly', cell: 3, frequency: { type: 'twicePerMonth' } },
     { id: 'annual', label: 'Annual', cell: 4, frequency: { type: 'oncePerYear' } },
   ];
@@ -44,7 +44,7 @@ test('SSR routes, CSRF, quota limits, backdating, and persistent history work to
     assert.equal((await post('2028-02-29', 'daily', 'complete', { origin: 'https://localhost:80' })).statusCode, 303, 'TLS proxy and another open tab keep form usable');
     assert.equal((await post('2028-02-29', 'daily', 'complete', { origin: 'https://evil.example' })).statusCode, 403);
     assert.equal((await app.inject({ method: 'POST', url: '/days/2028-02-29/tasks/daily', payload: { action: 'clear' } })).statusCode, 403);
-    assert.equal((await post('2028-01-02', 'interval')).statusCode, 409);
+    assert.equal((await post('2028-01-02', 'interval')).statusCode, 303, 'monthly target is available on any date');
     assert.equal((await post('2028-01-04', 'interval')).statusCode, 303);
     assert.equal((await post('2028-02-28', 'monthly')).statusCode, 303);
     assert.equal((await post('2028-02-29', 'monthly')).statusCode, 303);
