@@ -6,8 +6,8 @@ import nunjucks from 'nunjucks';
 import { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import type { GoalPlan } from './domain/plan';
-import { isValidIsoDate } from './domain/calendar';
-import { buildDailyPage, buildDailyCategoryPage, buildYearSummaryPage, buildYearCategoryPage, buildTaskYearPage } from './domain/view-models';
+import { addDays, dateOrdinal, isValidIsoDate } from './domain/calendar';
+import { buildDailyPage, buildDailyCategoryPage, buildWeeklySummaryPage, buildYearSummaryPage, buildYearCategoryPage, buildTaskYearPage } from './domain/view-models';
 import { CompletionMutationError, type CompletionStore } from './adapters/completion-store';
 import { CSRF_COOKIE, isSameOrigin, issueCsrf, verifyCsrfToken } from './security/csrf';
 
@@ -49,6 +49,27 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
   app.get('/year', async (request, reply) => {
     const completed = allCompletions(options.store, options.plan.trackingYear);
     return reply.view('year.njk', { ...buildYearSummaryPage({ plan: options.plan, today: options.today(), completed }), csrf: request.csrfToken });
+  });
+  app.get('/week', async (request, reply) => {
+    const query = request.query as { weekStart?: unknown; date?: unknown };
+    if (typeof query.weekStart === 'string' && isValidIsoDate(query.weekStart) && (dateOrdinal(query.weekStart) + 4) % 7 === 0) {
+      return reply.redirect(`/week/${query.weekStart}`, 303);
+    }
+    if (typeof query.date === 'string' && isValidIsoDate(query.date)) {
+      const start = addDays(query.date, -((dateOrdinal(query.date) + 4) % 7));
+      return reply.redirect(`/week/${start}`, 303);
+    }
+    return renderError(reply, 400, 'Choose a valid date to select its week.');
+  });
+  app.get('/week/:weekStart', async (request, reply) => {
+    const { weekStart } = request.params as { weekStart: string };
+    if (!isValidIsoDate(weekStart) || (dateOrdinal(weekStart) + 4) % 7 !== 0) return renderError(reply, 400, 'Choose a valid Sunday week start.');
+    const first = `${String(options.plan.trackingYear).padStart(4, '0')}-01-01`;
+    const last = `${String(options.plan.trackingYear).padStart(4, '0')}-12-31`;
+    const weekEnd = addDays(weekStart, 6);
+    if (weekStart > last || weekEnd < first) return renderError(reply, 400, 'Choose a week that intersects this tracking year.');
+    const completed = allCompletions(options.store, options.plan.trackingYear);
+    return reply.view('weekly.njk', { ...buildWeeklySummaryPage({ plan: options.plan, today: options.today(), completed, weekStart }), csrf: request.csrfToken });
   });
   app.get('/year/categories/:sectionId', async (request, reply) => {
     const { sectionId } = request.params as { sectionId: string };

@@ -1,0 +1,26 @@
+{% extends "layout.njk" %}
+{% set activeView = 'weekly' %}
+{% block title %}{{ year }} Weekly Summary · {{ heading }}{% endblock %}
+{% block content %}
+<h1 class="visually-hidden">Weekly Summary</h1>
+<section class="weekly-toolbar" aria-label="Week navigation">
+  <form class="week-picker" method="get" action="/week">
+    <label for="week-start">Choose a week</label>
+    <select id="week-start" name="weekStart">
+      {% for option in weekOptions %}<option value="{{ option.value }}"{% if option.value == weekStart %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+    </select>
+    <button type="submit">Go</button>
+  </form>
+  <nav class="week-nav" aria-label="Week navigation">
+    {% if previousUrl %}<a class="round-link" href="{{ previousUrl }}">← Previous week</a>{% else %}<span class="round-link disabled" aria-disabled="true">← Previous week</span>{% endif %}
+    {% if nextUrl %}<a class="round-link" href="{{ nextUrl }}">Next week →</a>{% else %}<span class="round-link disabled" aria-disabled="true">Next week →</span>{% endif %}
+  </nav>
+</section>
+<div class="weekly-table-wrap">
+  <table class="weekly-table">
+    <caption class="visually-hidden">Cell 0 main task completion counts for the selected week</caption>
+    <thead><tr><th scope="col">Main task</th><th scope="col">Times this week</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><th scope="row">{{ row.label }}</th><td><strong class="week-count" aria-label="{{ row.count }} completion{% if row.count != 1 %}s{% endif %}">{{ row.count }}</strong></td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

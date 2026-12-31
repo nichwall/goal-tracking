@@ -13,6 +13,7 @@
     {% block nav %}
     <nav class="view-switch" aria-label="View">
       <a href="{{ dailyUrl }}" {% if activeView == 'daily' %}aria-current="page"{% endif %}>Daily Grid</a>
+      <a href="{{ weeklyUrl }}" {% if activeView == 'weekly' %}aria-current="page"{% endif %}>Weekly Summary</a>
       <a href="/year" {% if activeView == 'year' %}aria-current="page"{% endif %}>Year Summary</a>
     </nav>
     {% endblock %}

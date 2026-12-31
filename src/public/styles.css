@@ -88,6 +88,21 @@ h1 { margin: 0; font-size: 18px; line-height: 1.08; letter-spacing: -.045em; }
 .breadcrumb { margin: 15px 0 -8px; color: var(--muted); font-size: 13px; }
 .breadcrumb a { font-weight: 700; }
 .back-link { display: inline-flex; margin: 0 0 9px; padding: 8px 12px; border-radius: 999px; background: white; font-size: 13px; font-weight: 700; text-decoration: none; }
+.weekly-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
+.week-nav, .week-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.week-picker { margin: 0; }
+.week-picker label { color: var(--muted); font-size: 13px; font-weight: 650; }
+.week-picker select { min-height: 44px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; }
+.week-picker button { min-height: 44px; color: white; border-color: var(--teal); background: var(--teal); }
+.weekly-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.weekly-table { width: 100%; min-width: min(100%, 520px); border-collapse: collapse; }
+.weekly-table th, .weekly-table td { padding: 8px; border-bottom: 1px solid #e7ece9; text-align: center; }
+.weekly-table thead th { background: #f8faf8; color: #456260; font-size: 12px; }
+.weekly-table th:first-child { width: 70%; min-width: 180px; text-align: left; }
+.weekly-table tbody th { font-size: 13px; }
+.weekly-table td { width: 30%; }
+.week-count { display: inline-flex; min-width: 42px; min-height: 36px; align-items: center; justify-content: center; border-radius: 8px; background: var(--tile); color: #214c4b; font-size: 17px; }
+.weekly-table tr:last-child th, .weekly-table tr:last-child td { border-bottom: 0; }
 .summary-band.compact { margin-top: 16px; }
 .summary-line { color: var(--muted); font-weight: 650; }
 .legend { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
@@ -111,6 +126,8 @@ h1 { margin: 0; font-size: 18px; line-height: 1.08; letter-spacing: -.045em; }
   .lede { font-size: 15px; }
   .date-tools { align-items: stretch; }
   .day-links { width: auto; justify-content: flex-start; }
+  .weekly-toolbar { align-items: flex-start; }
+  .week-nav, .week-picker { align-items: flex-start; }
   .round-link { padding-inline: 11px; }
   .date-picker { width: auto; }
   .date-picker input { flex: 1; min-width: 0; }

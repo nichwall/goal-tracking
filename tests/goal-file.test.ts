@@ -12,8 +12,7 @@ function validPlan(): Record<string, unknown> {
       id: `section-${index + 1}`,
       position: index + 1,
       category: `Category ${index + 1}`,
-      goal: `Goal ${index + 1}`,
-      tasks: [{ id: `task-${index + 1}`, label: "Task", cell: 1, frequency: { type: "daily" } }],
+      tasks: [{ id: `task-${index + 1}`, label: "Task", cell: 0, frequency: { type: "daily" } }],
     })),
   };
 }
@@ -37,7 +36,7 @@ test("parseGoalPlan rejects duplicate task ids and cells", () => {
   const plan = validPlan();
   const sections = plan.sections as Array<Record<string, unknown>>;
   const tasks = sections[1]?.tasks as Array<Record<string, unknown>>;
-  tasks.push({ id: "task-1", label: "Second task", cell: 1, frequency: { type: "daily" } });
+  tasks.push({ id: "task-1", label: "Second task", cell: 0, frequency: { type: "daily" } });
   assert.throws(() => parseGoalPlan(plan, 2027), (error: unknown) => {
     const diagnostics = (error as { diagnostics?: Array<{ rule: string }> }).diagnostics ?? [];
     return diagnostics.some((diagnostic) => diagnostic.rule === "task.id.duplicate") &&
@@ -65,12 +64,12 @@ test("parseGoalPlan rejects unsupported schema versions and frequency types", ()
   });
 });
 
-test("parseGoalPlan rejects invalid section positions and more than eight tasks", () => {
+test("parseGoalPlan rejects invalid section positions and more than nine tasks", () => {
   const plan = validPlan();
   const sections = plan.sections as Array<Record<string, unknown>>;
   sections[1]!.position = 1;
   const tasks = sections[0]?.tasks as Array<Record<string, unknown>>;
-  tasks.push(...Array.from({ length: 8 }, (_, index) => ({
+  tasks.push(...Array.from({ length: 9 }, (_, index) => ({
     id: `extra-${index}`, label: "Extra task", cell: (index % 8) + 1, frequency: { type: "daily" },
   })));
   assert.throws(() => parseGoalPlan(plan, 2027), (error: unknown) => {

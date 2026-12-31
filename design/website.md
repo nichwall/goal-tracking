@@ -50,7 +50,7 @@ On phone render the center 3×3 only. Center is main goal; each category tile sh
 
 ### Weekly Summary (`GET /week/:weekStart`)
 
-Render a read-only chart with one row for every section's cell `0` task and seven columns ordered Sunday through Saturday. Label each row with its main task label. Show a green yes box for a date with a recorded completion and a blank box otherwise, with accessible text for the yes state. Provide a week selector and previous/next-week controls for weeks intersecting the configured year. Dates outside the configured year render blank. The chart does not include other task positions and has no completion controls.
+Render a read-only chart with one row for every section's cell `0` task. Label each row with its main task label and show the number of distinct completion dates for that task during the selected week. Show zero when it was not completed that week. Count only dates in the configured year. Place the week selector and previous/next-week controls together on one toolbar row, wrapping as needed on narrow screens; omit a separate selected-date range heading. The chart does not include other task positions and has no completion controls.
 
 ### Task year detail (`GET /tasks/:taskId/year`)
 
@@ -82,7 +82,7 @@ Templates should receive prepared, typed presentation data. They should not infe
 - `TaskCell`: stable task ID, label, frequency display, due/completed/missed/not-due/available/period-complete state, status text, next due date/days (where applicable), completion action and accessible label, allowed-to-mutate flag. Structural/empty cell variants do not carry actions.
 - `YearSummaryPage`: year, board, aggregate counters, category URLs and task detail URLs. Year task summaries include scheduled numerator/denominator/percentage and 12 month status values, monthly quota target/met months and per-month status, or annual event state/date.
 - `YearCategoryPage`: section identity, back URL, annual task cells including the cell `0` main task, each linking to task details.
-- `WeeklySummaryPage`: selected Sunday week start, previous/next-week URLs, seven date headings, and one labeled row per cell `0` task with yes/blank date states.
+- `WeeklySummaryPage`: selected Sunday week start, previous/next-week URLs, week options, and one labeled row per cell `0` task with its completion count for that week.
 - `TaskYearPage`: task identity/label/category/frequency/year, back URL, and variant detail: scheduled monthly counts/status/date links, per-month quota progress, or annual event result.
 - `PageNotice`: safe user-facing validation, read-only, or mutation result message with status/severity and whether it should receive focus.
 

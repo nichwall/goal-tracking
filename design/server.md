@@ -111,7 +111,7 @@ All date validation and period counting must use calendar-date strings, not time
 
 Register the exact routes in DESIGN.md. Use Fastify schemas (or equivalent explicit validators) for path parameters and form bodies; reject malformed values before database work. `sectionId` and `taskId` are looked up in the loaded plan, and nested task routes verify that the task belongs to the requested section.
 
-`GET /` redirects to `/days/YYYY-MM-DD` for the timezone-local date when it is in the deployment year. If today falls outside that year, redirect to the nearest edge date (`YYYY-01-01` for a future deployment, `YYYY-12-31` for a past deployment), so the home page always opens the Daily Grid. `GET /year` renders the full summary. `GET /week/:weekStart` renders one read-only row per cell `0` task and seven Sunday-through-Saturday columns; the week start is a Sunday and its week must intersect the configured year. Dates outside that year are blank. Category and task detail routes return 404 for unknown plan IDs. `GET /days/:date` and category-day routes validate strict dates and render the selected date.
+`GET /` redirects to `/days/YYYY-MM-DD` for the timezone-local date when it is in the deployment year. If today falls outside that year, redirect to the nearest edge date (`YYYY-01-01` for a future deployment, `YYYY-12-31` for a past deployment), so the home page always opens the Daily Grid. `GET /year` renders the full summary. `GET /week/:weekStart` renders one read-only row per cell `0` task with its number of distinct completion dates during that week; the week start is a Sunday and its week must intersect the configured year. Out-of-year dates do not count. Category and task detail routes return 404 for unknown plan IDs. `GET /days/:date` and category-day routes validate strict dates and render the selected date.
 
 Each page handler builds a typed view model rather than passing database records directly to Nunjucks:
 
@@ -119,7 +119,7 @@ Each page handler builds a typed view model rather than passing database records
 - Daily category overview: eight category tiles with `done/due` counts for daily tasks only, plus a separate list of quota progress/availability per category.
 - Daily category detail: one outer 3×3 with the cell `0` main task in the center and task states/forms for the selected date.
 - Year summary: full-grid annual aggregates (due/completed/percentage/month strip for scheduled tasks; monthly target attainment for monthly quotas; `0/1` or `1/1` and date for annual quotas).
-- Weekly summary: seven dates and one row per section's cell `0` task, with a green yes state for recorded completion dates and blank states otherwise, including out-of-year dates.
+- Weekly summary: one row per section's cell `0` task with its distinct completion count for the selected week, excluding dates outside the configured year.
 - Year category: the corresponding outer 3×3 annual task summary.
 - Task year detail: task frequency, annual aggregate and appropriate month/date breakdown, with an explicit return link to `/year` and relevant date links.
 

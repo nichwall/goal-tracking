@@ -12,6 +12,7 @@ test('SSR routes, CSRF, quota limits, backdating, and persistent history work to
   input.trackingYear = 2028;
   input.mainGoal = '<script>alert("goal")</script>';
   input.sections[0].tasks = [
+    { id: 'main', label: 'Main task', cell: 0, frequency: { type: 'daily' } },
     { id: 'daily', label: '<b>Daily</b>', cell: 1, frequency: { type: 'daily' } },
     { id: 'interval', label: 'Interval', cell: 2, frequency: { type: 'timesPerMonth', count: 10 } },
     { id: 'monthly', label: 'Monthly', cell: 3, frequency: { type: 'twicePerMonth' } },
@@ -59,6 +60,12 @@ test('SSR routes, CSRF, quota limits, backdating, and persistent history work to
     for (const url of ['/year', `/year/categories/${sectionId}`, '/tasks/daily/year', '/tasks/monthly/year', '/tasks/annual/year', `/days/2028-02-29/categories/${sectionId}`, '/static/styles.css']) {
       assert.equal((await app.inject(url)).statusCode, 200, url);
     }
+    const weekly = await app.inject('/week/2028-02-27');
+    assert.equal(weekly.statusCode, 200);
+    assert.ok(weekly.body.includes('Times this week'));
+    assert.ok(weekly.body.includes('Main task'));
+    assert.ok(weekly.body.includes('>0</strong>'));
+    assert.equal((await app.inject('/week/2028-02-28')).statusCode, 400, 'week start must be Sunday');
     assert.equal((await app.inject('/days/2028-02-30')).statusCode, 400);
     assert.equal((await app.inject('/days/2027-12-31')).statusCode, 400);
     assert.equal((await app.inject('/days?date=2028-02-29')).headers.location, '/days/2028-02-29');
