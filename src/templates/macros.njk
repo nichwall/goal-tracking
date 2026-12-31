@@ -43,3 +43,11 @@
   </form>
 </div>
 {% endmacro %}
+
+{% macro period_goals(quotas) %}
+{% if quotas.length %}
+<details class="period-panel"><summary>Period goals <span>{{ quotas.length }}</span></summary>
+  <ul>{% for quota in quotas %}<li><strong>{{ quota.label }}</strong><span>{{ quota.progress }} · {{ quota.status }}</span>{% if quota.category %}<small>{{ quota.category }}</small>{% endif %}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endmacro %}

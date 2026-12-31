@@ -2,11 +2,9 @@
 {% block nav %}<span class="deployment-badge">{{ year }} deployment</span>{% endblock %}
 {% block title %}{{ label }} · {{ year }} details{% endblock %}
 {% block content %}
-<section class="task-year-heading">
-  <p class="eyebrow">TASK YEAR DETAIL</p>
-  <p class="task-breadcrumb">{{ category }} / {{ goal }}</p>
-  <div class="task-title-row"><div><h1>{{ label }}</h1><span class="frequency-badge">{{ frequency }}</span></div><a class="back-link" href="{{ backUrl }}">‹ Year Summary</a></div>
-  <p class="task-subtitle">Task year detail · opened from the task preview</p>
+<section class="context-toolbar task-context">
+  <a class="back-link" href="{{ backUrl }}">‹ Year Summary</a>
+  <h1>{{ label }}</h1><span class="frequency-badge">{{ frequency }}</span><span class="task-category">{{ category }}</span>
 </section>
 <section class="task-year-stats" aria-label="Annual task statistics">
   <div class="completion-stat"><div><span class="eyebrow">YEAR COMPLETION</span><strong>{{ summary.done }} / {{ summary.total }} <small>{{ 'occurrences' if detail.kind == 'scheduled' else 'completions' }}</small></strong></div><div class="stat-progress"><progress max="100" value="{{ summary.percent }}" aria-label="Annual completion percentage">{{ summary.percent }}%</progress><span>{{ summary.percent }}%</span></div></div>
@@ -32,5 +30,5 @@
   {% endfor %}
 </div>
 {% endif %}
-<div class="calendar-legend" aria-label="Calendar legend"><span><i class="calendar-complete"></i>Completed</span><span><i class="calendar-missed"></i>Missed</span><span><i class="calendar-due"></i>Due today</span><span><i class="calendar-upcoming"></i>Upcoming / available</span><span><i class="calendar-not-due"></i>Not scheduled</span><p>Return to Year Summary to select another task.</p></div>
+<div class="calendar-legend" aria-label="Calendar legend"><span><i class="calendar-complete"></i>Completed</span><span><i class="calendar-missed"></i>Missed</span><span><i class="calendar-due"></i>Due today</span><span><i class="calendar-upcoming"></i>Upcoming / available</span><span><i class="calendar-not-due"></i>Not scheduled</span></div>
 {% endblock %}

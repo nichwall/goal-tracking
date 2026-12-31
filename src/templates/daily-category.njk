@@ -3,13 +3,12 @@
 {% set activeView = 'daily' %}
 {% block title %}{{ category }} · {{ displayDate }}{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="/days/{{ date }}">Daily Grid</a> / {{ category }}</p>
-<section class="page-heading"><p class="eyebrow">DAILY GRID · {{ year }}</p><h1>{{ category }}</h1><p class="lede">{{ goal }}</p>
+<div class="context-toolbar"><a class="back-link" href="{{ backUrl }}">← Categories</a><h1>{{ category }}</h1></div>
+<section class="page-toolbar" aria-label="Day navigation">
   {{ ui.date_controls({ previousDate: previousDate, nextDate: nextDate, todayUrl: todayUrl, dateInput: dateInput, dateFormUrl: dateFormUrl, minDate: minDate, maxDate: maxDate }) }}
+  <p class="inline-total"><strong>{{ doneCount }} / {{ dueCount }}</strong> scheduled tasks done</p>
 </section>
-<a class="back-link" href="{{ backUrl }}">← Back to categories</a>
 {% if readOnly %}<p class="notice" role="status"><strong>Read-only year.</strong> Completion history is available to browse but cannot be changed.</p>{% endif %}
-<section class="summary-band compact"><div><span class="eyebrow">SELECTED DAY</span><strong>{{ doneCount }} / {{ dueCount }}</strong><span>scheduled tasks done</span></div>
-<div class="summary-quotas"><span class="eyebrow">PERIOD GOALS</span>{% if quotas.length %}<ul>{% for quota in quotas %}<li><strong>{{ quota.label }}</strong><span>{{ quota.progress }} · {{ quota.status }}</span></li>{% endfor %}</ul>{% else %}<p>No period goals in this category.</p>{% endif %}</div></section>
-<section><h2 class="section-title">Tasks in {{ category }}</h2>{{ ui.board(cells, 'daily-section', category + ' daily grid', csrf) }}</section>
+<section><h2 class="visually-hidden">Tasks in {{ category }}</h2>{{ ui.board(cells, 'daily-section', category + ' daily grid', csrf) }}</section>
+{{ ui.period_goals(quotas) }}
 {% endblock %}

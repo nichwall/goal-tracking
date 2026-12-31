@@ -3,9 +3,8 @@
 {% set activeView = 'year' %}
 {% block title %}{{ category }} · {{ year }} Summary{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="/year">Year Summary</a> / {{ category }}</p>
-<section class="page-heading"><p class="eyebrow">CATEGORY SUMMARY · {{ year }}</p><h1>{{ category }}</h1><p class="lede">{{ goal }}</p><p class="summary-line">{{ summary }}</p></section>
-<a class="back-link" href="{{ backUrl }}">← Back to Year Summary</a>
+<div class="context-toolbar"><a class="back-link" href="{{ backUrl }}">← Year Summary</a><h1>{{ category }}</h1><span class="context-year">{{ year }}</span></div>
+<p class="summary-line">{{ summary }}</p>
 <p class="legend"><span class="month met"></span> target met <span class="month missed"></span> missed <span class="month future"></span> upcoming</p>
-<section><h2 class="section-title">Annual task summaries</h2>{{ ui.board(cells, 'year-section', category + ' annual task grid', csrf) }}</section>
+<section><h2 class="visually-hidden">Annual task summaries</h2>{{ ui.board(cells, 'year-section', category + ' annual task grid', csrf) }}</section>
 {% endblock %}
