@@ -8,8 +8,13 @@
       "id": "health",
       "position": 1,
       "category": "Health",
-      "goal": "Support physical wellbeing",
       "tasks": [
+        {
+          "id": "health-main",
+          "label": "Support physical wellbeing",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "walk-outdoors",
           "label": "Walk outdoors",
@@ -24,8 +29,13 @@
       "id": "learning",
       "position": 2,
       "category": "Learning",
-      "goal": "Learn something new",
       "tasks": [
+        {
+          "id": "learning-main",
+          "label": "Learn something new",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "read",
           "label": "Read",
@@ -41,8 +51,13 @@
       "id": "relationships",
       "position": 3,
       "category": "Relationships",
-      "goal": "Make time for people",
       "tasks": [
+        {
+          "id": "relationships-main",
+          "label": "Make time for people",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "call-family",
           "label": "Call family",
@@ -58,8 +73,13 @@
       "id": "career",
       "position": 4,
       "category": "Career",
-      "goal": "Grow at work",
       "tasks": [
+        {
+          "id": "career-main",
+          "label": "Grow at work",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "review-goals",
           "label": "Review career goals",
@@ -74,8 +94,13 @@
       "id": "finance",
       "position": 5,
       "category": "Finance",
-      "goal": "Build financial resilience",
       "tasks": [
+        {
+          "id": "finance-main",
+          "label": "Build financial resilience",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "monthly-budget",
           "label": "Review budget",
@@ -90,8 +115,13 @@
       "id": "home",
       "position": 6,
       "category": "Home",
-      "goal": "Create a calm home",
       "tasks": [
+        {
+          "id": "home-main",
+          "label": "Create a calm home",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "declutter",
           "label": "Declutter one area",
@@ -106,8 +136,13 @@
       "id": "creativity",
       "position": 7,
       "category": "Creativity",
-      "goal": "Make space to create",
       "tasks": [
+        {
+          "id": "creativity-main",
+          "label": "Make space to create",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        },
         {
           "id": "creative-project",
           "label": "Finish a creative project",
@@ -122,8 +157,14 @@
       "id": "community",
       "position": 8,
       "category": "Community",
-      "goal": "Contribute to my community",
-      "tasks": []
+      "tasks": [
+        {
+          "id": "community-main",
+          "label": "Contribute to my community",
+          "cell": 0,
+          "frequency": { "type": "daily" }
+        }
+      ]
     }
   ]
 }

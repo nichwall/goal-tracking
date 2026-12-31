@@ -49,6 +49,6 @@ Protect the site at the network layer or with an authenticated reverse proxy. `/
 
 ## Plan format
 
-The file must contain schema version `1`, the matching `trackingYear`, one main goal, and exactly eight sections at positions `1` through `8`. Each section has zero to eight tasks; task `cell` values determine their placement. See [DESIGN.md](DESIGN.md) for the complete contract and [examples/goals.json](examples/goals.json) for a valid starter plan.
+The file must contain schema version `1`, the matching `trackingYear`, one main goal, and exactly eight sections at positions `1` through `8`. Each section has a tracked main task at cell `0` and may have up to eight additional tasks at cells `1` through `8`; task `cell` values determine their placement. Category labels appear only in the center 3×3. The Weekly Summary charts each cell `0` task by day of week. See [DESIGN.md](DESIGN.md) for the complete contract and [examples/goals.json](examples/goals.json) for a valid starter plan.
 
 Supported years are `0001` through `9999`; `TRACKING_YEAR` uses four digits. Text must contain non-whitespace characters and is preserved as supplied. IDs are case-sensitive strings and are encoded in URLs. Unknown extra JSON properties are ignored; unknown schema versions and frequency types are rejected. Keep task IDs stable to retain completion history.
