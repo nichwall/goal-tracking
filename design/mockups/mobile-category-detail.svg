@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844">
+<title>Phone category detail</title>
+<desc>Mobile subcategory view with its category goal in the center and eight task cells surrounding it.</desc>
+
+<style>
+  text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; }
+  .title { font-size: 30px; font-weight: 750; letter-spacing: -0.7px; }
+  .section { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+  .body { font-size: 14px; font-weight: 500; }
+  .small { font-size: 12px; font-weight: 500; }
+  .tiny { font-size: 10px; font-weight: 650; }
+</style>
+<rect width="390" height="844" fill="#F4F5F1"/>
+<rect x="0" y="0" width="390" height="844" rx="0" fill="#F4F5F1" stroke="none" stroke-width="1"/>
+<rect x="20" y="19.599999999999998" width="27.200000000000003" height="27.200000000000003" rx="8.0" fill="#1D716E" stroke="none" stroke-width="1"/>
+<rect x="26.4" y="32.4" width="4.0" height="4.0" rx="1.1199999999999999" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="34.4" y="32.4" width="4.0" height="4.0" rx="1.1199999999999999" fill="#A8D5CA" stroke="none" stroke-width="1"/>
+<rect x="26.4" y="40.4" width="4.0" height="4.0" rx="1.1199999999999999" fill="#A8D5CA" stroke="none" stroke-width="1"/>
+<rect x="34.4" y="40.4" width="4.0" height="4.0" rx="1.1199999999999999" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="56.0" y="38.8" font-size="14.4" font-weight="750" fill="#183437" text-anchor="start">yeargrid</text>
+<rect x="140" y="21" width="103" height="30" rx="15" fill="#1D716E" stroke="none" stroke-width="1"/>
+<text x="191.5" y="40" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">Daily Grid</text>
+<rect x="249" y="21" width="121" height="30" rx="15" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="309.5" y="40" font-size="9" font-weight="700" fill="#6C7F7F" text-anchor="middle">Year Summary</text>
+<text x="20" y="86" font-size="10" font-weight="750" fill="#1D716E" text-anchor="start" class="eyebrow">‹  ALL CATEGORIES</text>
+<text x="20" y="117" font-size="25" font-weight="760" fill="#183437" text-anchor="start">Health</text>
+<text x="20" y="143" font-size="11" font-weight="650" fill="#6C7F7F" text-anchor="start">THURSDAY · DEC 31</text>
+<rect x="227" y="128" width="143" height="28" rx="8" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="298.5" y="146" font-size="10" font-weight="650" fill="#183437" text-anchor="middle">Dec 31, 2026  ▾</text>
+<rect x="20" y="160" width="350" height="48" rx="12" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="36" y="190" font-size="13" font-weight="700" fill="#183437" text-anchor="start">2 of 3 scheduled tasks done</text>
+<rect x="20" y="228" width="116" height="116" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="78.0" y="262" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="78.0" dy="0">Morning</tspan>
+<tspan x="78.0" dy="14">walk</tspan>
+</text>
+<text x="78.0" y="300" font-size="9" font-weight="700" fill="#2E7A5B" text-anchor="middle">✓ Done</text>
+<rect x="136" y="228" width="116" height="116" rx="0" fill="#FAFBF9" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="194.0" y="262" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="194.0" dy="0">Water</tspan>
+<tspan x="194.0" dy="14">plants</tspan>
+</text>
+<text x="194.0" y="300" font-size="9" font-weight="700" fill="#6C7F7F" text-anchor="middle">Not due · Jan 2</text>
+<rect x="252" y="228" width="116" height="116" rx="0" fill="#FBF0DF" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="310.0" y="262" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="310.0" dy="0">Strength</tspan>
+</text>
+<text x="310.0" y="300" font-size="9" font-weight="700" fill="#B97835" text-anchor="middle">Due today</text>
+<rect x="20" y="344" width="116" height="116" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="78.0" y="378" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="78.0" dy="0">Stretch</tspan>
+</text>
+<text x="78.0" y="416" font-size="9" font-weight="700" fill="#2E7A5B" text-anchor="middle">✓ Done</text>
+<rect x="136" y="344" width="116" height="116" rx="0" fill="#254E57" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="194.0" y="376" font-size="10" font-weight="750" fill="#B7D8D1" text-anchor="middle">Build endurance</text>
+<text x="194.0" y="399" font-size="13" font-weight="750" fill="#FFFFFF" text-anchor="middle">
+<tspan x="194.0" dy="0">Build</tspan>
+<tspan x="194.0" dy="16">endurance</tspan>
+</text>
+<text x="194.0" y="432" font-size="8" font-weight="750" fill="#B7D8D1" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="252" y="344" width="116" height="116" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="310.0" y="378" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="310.0" dy="0">Cook</tspan>
+<tspan x="310.0" dy="14">at</tspan>
+<tspan x="310.0" dy="14">home</tspan>
+</text>
+<text x="310.0" y="416" font-size="9" font-weight="700" fill="#2E7A5B" text-anchor="middle">✓ Done</text>
+<rect x="20" y="460" width="116" height="116" rx="0" fill="#F2EDF9" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="78.0" y="494" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="78.0" dy="0">Sleep</tspan>
+<tspan x="78.0" dy="14">routine</tspan>
+</text>
+<text x="78.0" y="532" font-size="9" font-weight="700" fill="#765798" text-anchor="middle">Monthly 1 / 1</text>
+<rect x="136" y="460" width="116" height="116" rx="0" fill="#FAFBF9" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="194.0" y="494" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="194.0" dy="0">Outdoor</tspan>
+<tspan x="194.0" dy="14">time</tspan>
+</text>
+<text x="194.0" y="532" font-size="9" font-weight="700" fill="#6C7F7F" text-anchor="middle">Not due · Jan 1</text>
+<rect x="252" y="460" width="116" height="116" rx="0" fill="#F2EDF9" stroke="#D8E1DD" stroke-width="1.2"/>
+<text x="310.0" y="494" font-size="11" font-weight="700" fill="#183437" text-anchor="middle">
+<tspan x="310.0" dy="0">Health</tspan>
+<tspan x="310.0" dy="14">checkup</tspan>
+</text>
+<text x="310.0" y="532" font-size="9" font-weight="700" fill="#765798" text-anchor="middle">Annual 0 / 1</text>
+<rect x="20" y="598" width="350" height="92" rx="14" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="38" y="624" font-size="10" font-weight="750" fill="#6C7F7F" text-anchor="start" class="eyebrow">MONTHLY TARGET</text>
+<text x="38" y="650" font-size="12" font-weight="650" fill="#183437" text-anchor="start">Stretch twice per month</text>
+<rect x="275" y="635" width="76" height="27" rx="13.5" fill="#FBF0DF" stroke="none" stroke-width="1"/>
+<text x="313.0" y="652.24" font-size="11" font-weight="700" fill="#B97835" text-anchor="middle">1 / 2</text>
+<text x="38" y="676" font-size="10" font-weight="550" fill="#6C7F7F" text-anchor="start">One more date this month</text>
+<rect x="20" y="712" width="350" height="45" rx="12" fill="#1D716E" stroke="none" stroke-width="1"/>
+<text x="195" y="741" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">‹  Back to categories</text>
+<text x="20" y="800" font-size="11" font-weight="600" fill="#6C7F7F" text-anchor="start">Day navigation:  ‹  Dec 30     Dec 31 · Today</text>
+</svg>

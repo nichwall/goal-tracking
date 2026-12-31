@@ -1,0 +1,303 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+<title>Desktop daily goal grid</title>
+<desc>Full 9 by 9 Harada-inspired daily grid for December 31, 2026.</desc>
+
+<style>
+  text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; }
+  .title { font-size: 30px; font-weight: 750; letter-spacing: -0.7px; }
+  .section { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+  .body { font-size: 14px; font-weight: 500; }
+  .small { font-size: 12px; font-weight: 500; }
+  .tiny { font-size: 10px; font-weight: 650; }
+</style>
+<rect width="1600" height="1120" fill="#F4F5F1"/>
+<rect x="54" y="30" width="34" height="34" rx="10" fill="#1D716E" stroke="none" stroke-width="1"/>
+<rect x="62" y="46" width="5" height="5" rx="1.4" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="72" y="46" width="5" height="5" rx="1.4" fill="#A8D5CA" stroke="none" stroke-width="1"/>
+<rect x="62" y="56" width="5" height="5" rx="1.4" fill="#A8D5CA" stroke="none" stroke-width="1"/>
+<rect x="72" y="56" width="5" height="5" rx="1.4" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="99" y="54" font-size="18" font-weight="750" fill="#183437" text-anchor="start">yeargrid</text>
+<rect x="1248" y="31" width="126" height="34" rx="17" fill="#1D716E" stroke="none" stroke-width="1"/>
+<text x="1311" y="51.74" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">Daily Grid</text>
+<rect x="1382" y="31" width="163" height="34" rx="17" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1463.5" y="51.74" font-size="11" font-weight="700" fill="#6C7F7F" text-anchor="middle">Year Summary</text>
+<text x="54" y="112" font-size="13" font-weight="750" fill="#1D716E" text-anchor="start" class="eyebrow">THURSDAY, DECEMBER 31, 2026</text>
+<text x="54" y="153" font-size="31" font-weight="760" fill="#183437" text-anchor="start" class="title">Your year, in action</text>
+<text x="54" y="181" font-size="15" font-weight="500" fill="#6C7F7F" text-anchor="start">One day at a time · Main goal: Become a more resilient, capable and generous person</text>
+<rect x="1250" y="115" width="295" height="56" rx="14" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1264" y="149" font-size="24" font-weight="500" fill="#1D716E" text-anchor="start">‹</text>
+<rect x="1290" y="125" width="135" height="36" rx="8" fill="#FAFBF9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1301" y="148" font-size="12" font-weight="650" fill="#183437" text-anchor="start">Dec 31, 2026</text>
+<rect x="1398" y="134" width="17" height="15" rx="2" fill="none" stroke="#6C7F7F" stroke-width="1.2"/>
+<line x1="1398" y1="138" x2="1415" y2="138" stroke="#6C7F7F" stroke-width="1.2"/>
+<line x1="1402" y1="132" x2="1402" y2="136" stroke="#6C7F7F" stroke-width="1.2"/>
+<line x1="1411" y1="132" x2="1411" y2="136" stroke="#6C7F7F" stroke-width="1.2"/>
+<rect x="1434" y="125" width="65" height="36" rx="8" fill="#DDEEEA" stroke="none" stroke-width="1"/>
+<text x="1466.5" y="148" font-size="12" font-weight="750" fill="#1D716E" text-anchor="middle">Today</text>
+<text x="1513" y="149" font-size="24" font-weight="500" fill="#1D716E" text-anchor="start">›</text>
+<rect x="54" y="205" width="1491" height="45" rx="12" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="75" y="233" font-size="11" font-weight="750" fill="#6C7F7F" text-anchor="start" class="eyebrow">TODAY</text>
+<text x="160" y="233" font-size="14" font-weight="700" fill="#183437" text-anchor="start">10 tasks due</text>
+<rect x="289" y="214" width="92" height="27" rx="13.5" fill="#E5F2E9" stroke="none" stroke-width="1"/>
+<text x="335.0" y="231.24" font-size="11" font-weight="700" fill="#2E7A5B" text-anchor="middle">7 done</text>
+<text x="402" y="233" font-size="12" font-weight="600" fill="#6C7F7F" text-anchor="start">Period goals</text>
+<rect x="490" y="214" width="115" height="27" rx="13.5" fill="#FBF0DF" stroke="none" stroke-width="1"/>
+<text x="547.5" y="231.24" font-size="11" font-weight="700" fill="#B97835" text-anchor="middle">Monthly 1/2</text>
+<rect x="613" y="214" width="108" height="27" rx="13.5" fill="#E8EFF1" stroke="none" stroke-width="1"/>
+<text x="667.0" y="231.24" font-size="11" font-weight="700" fill="#254E57" text-anchor="middle">Annual 0/1</text>
+<text x="1520" y="233" font-size="12" font-weight="700" fill="#6C7F7F" text-anchor="end">DAY 365 OF 365</text>
+<rect x="54" y="270" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="65" y="297" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Morning walk</text>
+<text x="65" y="323" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="203" y="270" width="149" height="88" rx="0" fill="#FBF0DF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="214" y="297" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Read 10 pages</text>
+<text x="214" y="323" font-size="10" font-weight="650" fill="#B97835" text-anchor="start">Due today</text>
+<rect x="352" y="270" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="314.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="270" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="512" y="297" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Strength session</text>
+<text x="512" y="323" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="650" y="270" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="724.5" cy="314.0" r="3" fill="#D7E0DB"/>
+<rect x="799" y="270" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="873.5" cy="314.0" r="3" fill="#D7E0DB"/>
+<rect x="948" y="270" width="149" height="88" rx="0" fill="#FBF0DF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="959" y="297" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Call a friend</text>
+<text x="959" y="323" font-size="10" font-weight="650" fill="#B97835" text-anchor="start">Due today</text>
+<rect x="1097" y="270" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1171.5" cy="314.0" r="3" fill="#D7E0DB"/>
+<rect x="1246" y="270" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1320.5" cy="314.0" r="3" fill="#D7E0DB"/>
+<rect x="54" y="358" width="149" height="88" rx="0" fill="#FAFBF9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="65" y="385" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Plan the week</text>
+<text x="65" y="411" font-size="10" font-weight="650" fill="#6C7F7F" text-anchor="start">Not due · Jan 3</text>
+<rect x="203" y="358" width="149" height="88" rx="0" fill="#E8EFF1" stroke="#D8E1DD" stroke-width="1"/>
+<text x="277.5" y="391" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="277.5" dy="0">Live with</tspan>
+<tspan x="277.5" dy="16">purpose</tspan>
+</text>
+<text x="277.5" y="427" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="352" y="358" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="402.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="358" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="575.5" cy="402.0" r="3" fill="#D7E0DB"/>
+<rect x="650" y="358" width="149" height="88" rx="0" fill="#FBF0DF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="724.5" y="391" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="724.5" dy="0">Grow with</tspan>
+<tspan x="724.5" dy="16">craft</tspan>
+</text>
+<text x="724.5" y="427" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="799" y="358" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="873.5" cy="402.0" r="3" fill="#D7E0DB"/>
+<rect x="948" y="358" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="402.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="358" width="149" height="88" rx="0" fill="#E8EFF1" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1171.5" y="391" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="1171.5" dy="0">Build</tspan>
+<tspan x="1171.5" dy="16">vitality</tspan>
+</text>
+<text x="1171.5" y="427" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="1246" y="358" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1257" y="385" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Family dinner</text>
+<text x="1257" y="411" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="54" y="446" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="128.5" cy="490.0" r="3" fill="#D7E0DB"/>
+<rect x="203" y="446" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="214" y="473" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Journal</text>
+<text x="214" y="499" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="352" y="446" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="490.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="446" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="512" y="473" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Stretch</text>
+<text x="512" y="499" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="650" y="446" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="724.5" cy="490.0" r="3" fill="#D7E0DB"/>
+<rect x="799" y="446" width="149" height="88" rx="0" fill="#FAFBF9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="810" y="473" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Water plants</text>
+<text x="810" y="499" font-size="10" font-weight="650" fill="#6C7F7F" text-anchor="start">Not due · Jan 2</text>
+<rect x="948" y="446" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="490.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="446" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1108" y="473" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Send a note</text>
+<text x="1108" y="499" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="1246" y="446" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1320.5" cy="490.0" r="3" fill="#D7E0DB"/>
+<rect x="54" y="534" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="128.5" cy="578.0" r="3" fill="#D7E0DB"/>
+<rect x="203" y="534" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="277.5" cy="578.0" r="3" fill="#D7E0DB"/>
+<rect x="352" y="534" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="578.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="534" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="575.5" y="570" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="575.5" dy="0">Purpose</tspan>
+</text>
+<text x="575.5" y="597" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="650" y="534" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="724.5" y="570" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="724.5" dy="0">Career</tspan>
+</text>
+<text x="724.5" y="597" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="799" y="534" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="873.5" y="570" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="873.5" dy="0">Health</tspan>
+</text>
+<text x="873.5" y="597" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="948" y="534" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="578.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="534" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1171.5" cy="578.0" r="3" fill="#D7E0DB"/>
+<rect x="1246" y="534" width="149" height="88" rx="0" fill="#FAFBF9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1257" y="561" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Volunteer</text>
+<text x="1257" y="587" font-size="10" font-weight="650" fill="#6C7F7F" text-anchor="start">Not due · Jan 8</text>
+<rect x="54" y="622" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="128.5" cy="666.0" r="3" fill="#D7E0DB"/>
+<rect x="203" y="622" width="149" height="88" rx="0" fill="#E8EFF1" stroke="#D8E1DD" stroke-width="1"/>
+<text x="277.5" y="655" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="277.5" dy="0">Make time</tspan>
+<tspan x="277.5" dy="16">to think</tspan>
+</text>
+<text x="277.5" y="691" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="352" y="622" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="666.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="622" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="575.5" y="658" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="575.5" dy="0">Mind</tspan>
+</text>
+<text x="575.5" y="685" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="650" y="622" width="149" height="88" rx="0" fill="#254E57" stroke="#D8E1DD" stroke-width="1"/>
+<text x="724.5" y="651" font-size="13" font-weight="750" fill="#FFFFFF" text-anchor="middle">
+<tspan x="724.5" dy="0">Resilient,</tspan>
+<tspan x="724.5" dy="17">capable &amp;</tspan>
+<tspan x="724.5" dy="17">generous</tspan>
+</text>
+<text x="724.5" y="698" font-size="8" font-weight="750" fill="#B7D8D1" text-anchor="middle">MAIN GOAL</text>
+<rect x="799" y="622" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="873.5" y="658" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="873.5" dy="0">People</tspan>
+</text>
+<text x="873.5" y="685" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="948" y="622" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="666.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="622" width="149" height="88" rx="0" fill="#E8EFF1" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1171.5" y="655" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="1171.5" dy="0">Show up for</tspan>
+<tspan x="1171.5" dy="16">people</tspan>
+</text>
+<text x="1171.5" y="691" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="1246" y="622" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1320.5" cy="666.0" r="3" fill="#D7E0DB"/>
+<rect x="54" y="710" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="128.5" cy="754.0" r="3" fill="#D7E0DB"/>
+<rect x="203" y="710" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="277.5" cy="754.0" r="3" fill="#D7E0DB"/>
+<rect x="352" y="710" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="754.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="710" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="575.5" y="746" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="575.5" dy="0">Money</tspan>
+</text>
+<text x="575.5" y="773" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="650" y="710" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="724.5" y="746" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="724.5" dy="0">Service</tspan>
+</text>
+<text x="724.5" y="773" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="799" y="710" width="149" height="88" rx="0" fill="#DDEEEA" stroke="#D8E1DD" stroke-width="1"/>
+<text x="873.5" y="746" font-size="13" font-weight="750" fill="#1D716E" text-anchor="middle">
+<tspan x="873.5" dy="0">Learning</tspan>
+</text>
+<text x="873.5" y="773" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY</text>
+<rect x="948" y="710" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="754.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="710" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1171.5" cy="754.0" r="3" fill="#D7E0DB"/>
+<rect x="1246" y="710" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1320.5" cy="754.0" r="3" fill="#D7E0DB"/>
+<rect x="54" y="798" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="65" y="825" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Review budget</text>
+<text x="65" y="851" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="203" y="798" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="277.5" cy="842.0" r="3" fill="#D7E0DB"/>
+<rect x="352" y="798" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="842.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="798" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="575.5" cy="842.0" r="3" fill="#D7E0DB"/>
+<rect x="650" y="798" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="661" y="825" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Practice guitar</text>
+<text x="661" y="851" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="799" y="798" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="873.5" cy="842.0" r="3" fill="#D7E0DB"/>
+<rect x="948" y="798" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="842.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="798" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1171.5" cy="842.0" r="3" fill="#D7E0DB"/>
+<rect x="1246" y="798" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1257" y="825" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Write a page</text>
+<text x="1257" y="851" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="54" y="886" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="128.5" cy="930.0" r="3" fill="#D7E0DB"/>
+<rect x="203" y="886" width="149" height="88" rx="0" fill="#FBF0DF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="277.5" y="919" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="277.5" dy="0">Create</tspan>
+<tspan x="277.5" dy="16">stability</tspan>
+</text>
+<text x="277.5" y="955" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="352" y="886" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="426.5" cy="930.0" r="3" fill="#D7E0DB"/>
+<rect x="501" y="886" width="149" height="88" rx="0" fill="#FBF0DF" stroke="#D8E1DD" stroke-width="1"/>
+<text x="512" y="913" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Language lesson</text>
+<text x="512" y="939" font-size="10" font-weight="650" fill="#B97835" text-anchor="start">Due today</text>
+<rect x="650" y="886" width="149" height="88" rx="0" fill="#E8EFF1" stroke="#D8E1DD" stroke-width="1"/>
+<text x="724.5" y="919" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="724.5" dy="0">Contribute</tspan>
+<tspan x="724.5" dy="16">locally</tspan>
+</text>
+<text x="724.5" y="955" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="799" y="886" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="873.5" cy="930.0" r="3" fill="#D7E0DB"/>
+<rect x="948" y="886" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="930.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="886" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1171.5" y="919" font-size="12" font-weight="750" fill="#254E57" text-anchor="middle">
+<tspan x="1171.5" dy="0">Keep learning</tspan>
+<tspan x="1171.5" dy="16">daily</tspan>
+</text>
+<text x="1171.5" y="955" font-size="8" font-weight="750" fill="#6C7F7F" text-anchor="middle">CATEGORY GOAL</text>
+<rect x="1246" y="886" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1320.5" cy="930.0" r="3" fill="#D7E0DB"/>
+<rect x="54" y="974" width="149" height="88" rx="0" fill="#E5F2E9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="65" y="1001" font-size="12" font-weight="700" fill="#183437" text-anchor="start">No-spend day</text>
+<text x="65" y="1027" font-size="10" font-weight="650" fill="#2E7A5B" text-anchor="start">✓ Done</text>
+<rect x="203" y="974" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="277.5" cy="1018.0" r="3" fill="#D7E0DB"/>
+<rect x="352" y="974" width="149" height="88" rx="0" fill="#F2EDF9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="363" y="1001" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Donate books</text>
+<text x="363" y="1027" font-size="10" font-weight="650" fill="#765798" text-anchor="start">Annual 0/1</text>
+<rect x="501" y="974" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="575.5" cy="1018.0" r="3" fill="#D7E0DB"/>
+<rect x="650" y="974" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="724.5" cy="1018.0" r="3" fill="#D7E0DB"/>
+<rect x="799" y="974" width="149" height="88" rx="0" fill="#F2EDF9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="810" y="1001" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Museum visit</text>
+<text x="810" y="1027" font-size="10" font-weight="650" fill="#765798" text-anchor="start">Monthly 1/2</text>
+<rect x="948" y="974" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1022.5" cy="1018.0" r="3" fill="#D7E0DB"/>
+<rect x="1097" y="974" width="149" height="88" rx="0" fill="#FFFFFF" stroke="#D8E1DD" stroke-width="1"/>
+<circle cx="1171.5" cy="1018.0" r="3" fill="#D7E0DB"/>
+<rect x="1246" y="974" width="149" height="88" rx="0" fill="#FAFBF9" stroke="#D8E1DD" stroke-width="1"/>
+<text x="1257" y="1001" font-size="12" font-weight="700" fill="#183437" text-anchor="start">Plan a trip</text>
+<text x="1257" y="1027" font-size="10" font-weight="650" fill="#6C7F7F" text-anchor="start">Not due · Jan 5</text>
+<line x1="54" y1="270" x2="54" y2="1062" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="54" y1="270" x2="1395" y2="270" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="501" y1="270" x2="501" y2="1062" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="54" y1="534" x2="1395" y2="534" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="948" y1="270" x2="948" y2="1062" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="54" y1="798" x2="1395" y2="798" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="1395" y1="270" x2="1395" y2="1062" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="54" y1="1062" x2="1395" y2="1062" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="1395" y1="270" x2="1395" y2="1062" stroke="#AFC2BA" stroke-width="2.4"/>
+<line x1="54" y1="1062" x2="1395" y2="1062" stroke="#AFC2BA" stroke-width="2.4"/>
+<text x="54" y="1097" font-size="12" font-weight="500" fill="#6C7F7F" text-anchor="start">A period goal can be completed on any date until its monthly or annual target is met.</text>
+</svg>
