@@ -24,11 +24,10 @@
         {% if cell.readOnly %}<span class="readonly-action">Read-only year</span>{% endif %}
       </article>{% endif %}
     {% elif cell.kind == 'task' %}
-      <article class="board-cell task-cell state-summary">
+      <a class="board-cell task-cell state-summary" href="{{ cell.detailUrl }}" aria-label="{{ cell.label }}: {{ cell.summary }}, {{ cell.detail }}. View annual details.">
         <strong>{{ cell.label }}</strong><span class="status">{{ cell.summary }}</span><small>{{ cell.detail }}</small>
         <div class="month-strip" aria-label="Monthly progress">{% for month in cell.months %}<span class="month {{ month.state }}" title="{{ month.label }}" aria-label="{{ month.label }}"></span>{% endfor %}</div>
-        <a class="preview-link" href="{{ cell.previewUrl }}" aria-label="View annual details for {{ cell.label }}">Details <span aria-hidden="true">↗</span></a>
-      </article>
+      </a>
     {% endif %}
   {% endfor %}
 </div>

@@ -123,7 +123,7 @@ Each page handler builds a typed view model rather than passing database records
 - Year category: the corresponding outer 3×3 annual task summary.
 - Task year detail: task frequency, annual aggregate and appropriate month/date breakdown, with an explicit return link to `/year` and relevant date links.
 
-Task detail is opened only by its year-summary preview link; daily forms only mutate state. Completion POSTs redirect (303) to the source date route, preserving category where the category route was used. Use route names/builders rather than accepting arbitrary redirect targets, preventing open redirects. Period-goal targets never cause a write rejection.
+Task detail is opened by tapping a task cell in the year summary; daily forms only mutate state. Completion POSTs redirect (303) to the source date route, preserving category where the category route was used. Use route names/builders rather than accepting arbitrary redirect targets, preventing open redirects. Period-goal targets never cause a write rejection.
 
 Nunjucks templates use autoescaping for all goal text and task labels. Empty task cells remain empty in the wide grid and do not receive forms or links. Status includes readable text, not color alone. Responsive presentation is CSS-driven; no JavaScript is required for navigation or core forms.
 
