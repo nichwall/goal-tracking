@@ -402,7 +402,7 @@ async fn year_category(
     let Some(section) = s.plan.sections.iter().find(|x| x.id == section_id) else {
         return error(StatusCode::NOT_FOUND, "Category not found.");
     };
-    let body=format!("<div class='context-toolbar'><a class='back-link' href='/year'>← Year Summary</a><h1>{}</h1><span class='context-year'>{}</span></div><p class='summary-line'>{}</p><p class='legend'><span class='month met'></span> target met <span class='month missed'></span> missed <span class='month future'></span> upcoming</p><section><h2 class='visually-hidden'>Annual task summaries</h2>{}</section>",esc(&section.category),s.year,esc(&category_summary(&s,section)),render_year_board(&s,section,"year-section",&format!("{} annual task grid",section.category)));
+    let body=format!("<div class='context-toolbar'><a class='back-link' href='/year'>← Year Summary</a><h1>{}</h1><span class='context-year'>{}</span></div><section><h2 class='visually-hidden'>Annual task summaries</h2>{}</section>",esc(&section.category),s.year,render_year_board(&s,section,"year-section",&format!("{} annual task grid",section.category)));
     html_page(
         &format!("{} · {} Summary", section.category, s.year),
         &body,
