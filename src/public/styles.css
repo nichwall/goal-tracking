@@ -77,8 +77,8 @@ h1 { margin: 0; font-size: 18px; line-height: 1.08; letter-spacing: -.045em; }
 .task-action:focus-within { outline: 3px solid #df9d34; outline-offset: -3px; z-index: 1; }
 .readonly-action { color: #5d7070; font-size: 11px; font-weight: 650; }
 .empty-cell { border-color: transparent; background: #f8f9f6; }
-.month-strip { display: flex; width: 100%; gap: 2px; margin-top: 3px; }
-.month { display: inline-block; width: 8px; height: 8px; min-width: 8px; border-radius: 2px; background: #b9c9ca; }
+.month-strip { display: grid; width: 100%; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-top: 3px; }
+.month { display: block; width: 100%; aspect-ratio: 1; min-width: 0; border-radius: 2px; background: #b9c9ca; }
 .month.met { background: #398360; }
 .month.missed { background: #cc8a29; }
 .month.future { background: #a8bdc2; }
