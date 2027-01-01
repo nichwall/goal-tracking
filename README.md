@@ -1,6 +1,6 @@
 # Goal Tracker
 
-A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup. Completion history is loaded from SQLite at startup and served from memory; SQLite snapshots are written by a background worker after two seconds without completion actions.
+A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup. If the file is missing, the server starts in setup state: the home page shows instructions when editing is disabled and opens the blank guided editor when `ENABLE_GOAL_EDITING=true`. Restart the container after saving to load the plan. Completion history is loaded from SQLite at startup and served from memory; SQLite snapshots are written by a background worker after two seconds without completion actions.
 
 ## Run locally
 
@@ -59,11 +59,13 @@ Launch with Compose:
 docker compose up -d --build
 ```
 
-Open <http://localhost:3000>. [compose.yaml](compose.yaml) uses the included 2027 example plan and the `America/Phoenix` timezone. To use your own plan, change the bind mount's `source` and set `TRACKING_YEAR` to match its year. For a different tracking year, use a separate named data volume as well.
+Open <http://localhost:3000>. [compose.yaml](compose.yaml) uses the included 2027 example plan and the `America/Phoenix` timezone. To use your own plan, replace `examples/goals.json` and set `TRACKING_YEAR` to match its year. For a different tracking year, use a separate named data volume as well.
+
+Goal editing is disabled by default. To enable the editor for setup, run `ENABLE_GOAL_EDITING=true GOAL_FILE_GID="$(id -g)" docker compose up -d` and open <http://localhost:3000/edit>. The app runs as UID `10001`; the Compose setting adds the host directory's group so the mounted `examples` directory can be written without broadening its permissions. The editor replaces `examples/goals.json` after validating the complete plan. Keep the site on a trusted network or behind an authenticated reverse proxy. Turn editing off with `ENABLE_GOAL_EDITING=false docker compose up -d` after setup. The file is written atomically; the running process continues using its startup-loaded plan until restarted.
 
 Completion history persists in the `goal-data-2027` named volume. Completion changes are saved to SQLite two seconds after the last completion action. The server does not force a final save on shutdown, so a process exit within that two-second window can lose the latest changes. Use `docker compose down` to stop and remove the container while retaining saved history. `docker compose down -v` also deletes that history. After changing the mounted plan, run `docker compose restart` to load it. The image health check probes `/healthz`.
 
-Build the image and run it with one read-only plan file mount and one persistent writable database volume. A new empty named volume inherits the image directory's ownership; host bind mounts must be writable by the image's non-root UID/GID (`10001`).
+Build the image and run it with a mounted config directory for optional goal editing and one persistent writable database volume. A new empty named volume inherits the image directory's ownership; host bind mounts must be writable by the image's non-root UID/GID (`10001`) when editing is enabled.
 
 ```sh
 docker build -t goal-tracker:local .
@@ -74,10 +76,11 @@ docker run -d \
   --read-only \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m \
   --publish 127.0.0.1:3000:3000 \
-  --mount type=bind,src="$PWD/examples/goals.json",dst=/run/config/goals.json,readonly \
+  --mount type=bind,src="$PWD/examples",dst=/run/config \
   --mount type=volume,src=goal-tracker-data,dst=/var/lib/goal-tracker \
   --env TRACKING_YEAR=2027 \
   --env TZ=America/Phoenix \
+  --env ENABLE_GOAL_EDITING=false \
   goal-tracker:local
 ```
 

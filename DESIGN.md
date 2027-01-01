@@ -4,7 +4,7 @@
 
 This document defines the first version of a single-user goal tracker. It is a server-rendered website in a Docker container. Each deployment is associated with one tracking year, one runtime-mounted JSON plan for that year, one timezone configured through the container environment, and one SQLite database containing that year's completion history.
 
-The first version does not include a PWA, offline use, a separate frontend application, in-app authentication, or goal editing in the website. The goal file is the authoritative source for the grid and its tasks.
+The application does not include a PWA, offline use, a separate frontend application, or in-app authentication. The goal file is the authoritative source for the grid and its tasks; an optional environment-gated editor can replace it during annual setup.
 
 ## 2. Product model
 
@@ -35,7 +35,7 @@ For a task with a scheduled occurrence:
 - A recorded completion is complete. The user can add or clear completion for any date in the selected year, including a past date.
 - A non-due date is not applicable and shows the next due date when one exists in that year, as well as a "days until due" label.
 
-Each task/date completion is boolean: done or not done. There are no partial completion values or multiple marks for one task on the same date. A task that is not due on a selected date is not applicable; period quotas are calculated by counting the task's completed dates in the relevant period.
+Each task/date completion is boolean: done or not done. There are no partial completion values or multiple marks for one task on the same date. Scheduled tasks can be marked complete on any date, though only due dates contribute to scheduled totals; period quotas are calculated by counting the task's completed dates in the relevant period.
 
 Period-goal tasks do not have fixed due dates. A `oncePerYear` task has a target of one completion in the configured year. A `oncePerMonth` task has a target of one completion in the selected calendar month; a `twicePerMonth` task has a target of two completions in that month. The target is a progress goal, never a completion limit: each task can be completed on every date in its period, including after meeting the target. A twice-per-month task can therefore show progress such as `31/2 this month`; each task/date still has one boolean completion state.
 
@@ -55,9 +55,9 @@ Use server-rendered HTML forms. Completing or clearing a task submits a POST req
 
 ### 3.1 Runtime contract
 
-The container receives exactly one complete JSON plan file at runtime. The host mounts the file read-only at the fixed container path `/run/config/goals.json`. Directory mounts and multiple-file catalogs are unsupported.
+The container receives exactly one complete JSON plan file at runtime at `/run/config/goals.json`. The host mounts the containing directory. The directory must be writable by the app process only when the optional editor is enabled; directory mounts and multiple-file catalogs remain unsupported as plan sources.
 
-The server reads and validates the file during startup. A missing, unreadable, malformed, or invalid file prevents the server from becoming ready; the error identifies the invalid field or constraint without dumping unrelated secrets. Changes to the mounted file take effect after the container restarts. The app does not write to this file or reload it in place.
+The server reads and validates the file during startup. An unreadable, malformed, or invalid existing file prevents startup; errors identify the invalid field or constraint without dumping unrelated secrets. If the file is missing, the server starts without a loaded plan. With editing disabled, the home page explains how to provide a plan or enable editing; with editing enabled, the home page opens the blank guided editor. The editor validates the complete plan and atomically writes the mounted file. The running process continues serving its startup-loaded state until restarted.
 
 ### 3.2 JSON shape
 
@@ -170,23 +170,24 @@ Use Rust with Axum for HTTP handling, server-rendered HTML templates, and SQLite
 | `POST /days/:date/categories/:sectionId/tasks/:taskId` | Form action `complete` or `clear` from a category view; validate task/date/frequency and section membership, update history, then redirect to that category on the same day. |
 | `GET /healthz` | Return health/readiness status without returning goal contents or user history. |
 
-Dates must be valid ISO dates within `TRACKING_YEAR`. Invalid route values or dates outside the configured year return a client error page. Unknown task IDs and attempts to complete a scheduled task on a non-due date are rejected with a clear message. Period-goal tasks accept completion on any date in their period without a cap. Completion POST requests to a past-year deployment return a read-only response and do not modify SQLite.
+Dates must be valid ISO dates within `TRACKING_YEAR`. Invalid route values or dates outside the configured year return a client error page. Unknown task IDs are rejected with a clear message. Completion actions are allowed on any date in the configured year; scheduled counts and summaries include a completion only when its date matches the task's current schedule. Period-goal tasks accept completion on any date in their period without a cap. Completion POST requests to a past-year deployment return a read-only response and do not modify SQLite.
 
 Mutating forms use same-origin/CSRF protection. All rendered goal text is escaped. Error pages do not expose stack traces, mounted-file contents, database paths, or secrets.
 
 ## 6. Docker runtime and configuration
 
-The container runs one server process and serves both HTML and CSS. It runs as a non-root user. The goal file mount is read-only; the database directory is writable and persistent.
+The container runs one server process and serves both HTML and CSS. It runs as a non-root user. The mounted config directory is writable only when the editor is enabled; the database directory is writable and persistent.
 
 | Setting | Default / requirement | Purpose |
 | --- | --- | --- |
-| — | Fixed path | Complete JSON plan mounted read-only at `/run/config/goals.json`. |
+| — | Fixed path | Complete JSON plan at `/run/config/goals.json`, supplied through a mounted directory. |
 | `TRACKING_YEAR` | Required | The one calendar year served by this deployment; must match `trackingYear` in the JSON file. |
 | — | Fixed path | SQLite database is stored at `/var/lib/goal-tracker/goals.sqlite`; mount persistent writable storage at `/var/lib/goal-tracker`. |
 | `TZ` | `UTC` | Valid IANA timezone used for today, calendar boundaries, and missed-date calculations. Invalid values prevent startup. |
+| `ENABLE_GOAL_EDITING` | `false` | Set to `true` or `1` to expose the guided plan editor and permit validated writes to the mounted plan file. |
 | — | Fixed port | HTTP listens on port `3000` inside the container; Docker port mapping selects the host port. |
 
-The image exposes port `3000`. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist the `/var/lib/goal-tracker` mount across container replacement; the mounted goal file can be replaced independently, followed by a restart to load it. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
+The image exposes port `3000`. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist the `/var/lib/goal-tracker` mount across container replacement. Keep `ENABLE_GOAL_EDITING` disabled outside annual setup. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
 
 ## 7. Acceptance scenarios
 
@@ -202,7 +203,8 @@ These scenarios are design acceptance criteria, not a request to create or run a
 - Tapping a task cell opens its year detail without toggling completion; returning from the detail restores the full yearly grid.
 - At or below the narrow-screen breakpoint, the daily page shows the center 3×3 with one done/due count per category; opening a category shows its corresponding 3×3 and keeps the selected date.
 - At or below the narrow-screen breakpoint, Year Summary shows the center 3×3 with annual category totals; opening a category shows its corresponding task summary grid, and tapping a task cell opens the task year detail.
-- Missing or invalid mounted JSON prevents readiness with a useful validation error; editing a valid mounted file requires a restart before the new plan appears.
+- A missing plan file starts in setup state: the home page shows setup instructions when editing is disabled and opens the blank editor when enabled. Invalid existing JSON prevents startup with a useful validation error.
+- With editing enabled and no existing plan file, a valid submission creates the mounted JSON file; restarting loads it into the tracker.
 - A JSON `trackingYear` that does not match `TRACKING_YEAR` prevents startup; a deployment for a year before the current user-local year opens on its final day, allows browsing, and rejects completion changes.
 - Replacing or restarting the container while retaining the database volume preserves completion history; setting `TZ` controls all date calculations without creating a user setting.
 - A removed task is absent from the grid while its stored completion rows remain available if that stable task ID is later restored.

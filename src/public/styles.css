@@ -23,6 +23,22 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .view-switch { display: flex; align-items: center; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
 .view-switch a { white-space: nowrap; padding: 8px 15px; color: #536b6b; font-size: 13px; font-weight: 700; text-decoration: none; border-radius: 999px; }
 .view-switch a[aria-current="page"] { color: white; background: var(--teal); }
+.editor-wrap { max-width: 880px; margin: 28px auto 60px; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.editor-form { display: grid; gap: 14px; margin-top: 22px; }
+.editor-form > label, .editor-task label { display: grid; gap: 6px; color: #456260; font-size: 13px; font-weight: 700; }
+.editor-form input, .editor-form textarea, .editor-task input, .editor-task select { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
+.editor-form textarea { resize: vertical; }
+.weekday-picker { display: grid; gap: 6px; color: #456260; font-size: 13px; font-weight: 700; }
+.weekday-picker > div { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.weekday-picker label { display: flex; align-items: center; gap: 5px; font-weight: 500; }
+.weekday-picker input { width: auto; min-height: auto; }
+.editor-task { display: grid; grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr) minmax(130px, .7fr); gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.editor-task legend { padding: 0 6px; color: var(--teal); font-size: 12px; font-weight: 800; }
+.editor-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.editor-review-list { display: grid; gap: 8px; padding-left: 25px; }
+.editor-review-list li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 10px; border-radius: 9px; background: var(--slate); }
+.editor-review-list span { color: var(--muted); font-size: 13px; }
+@media (max-width: 768px) { .editor-wrap { margin: 18px auto 40px; padding: 16px; } .editor-task { grid-template-columns: 1fr; } .editor-review-list li { grid-template-columns: 1fr auto; } .editor-review-list span { grid-column: 1; } }
 main { width: min(1500px, calc(100% - 40px)); margin: 0 auto; }
 .page-heading { padding: 25px 0 20px; }
 .eyebrow { display: block; margin: 0 0 7px; color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }

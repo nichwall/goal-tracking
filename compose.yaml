@@ -3,19 +3,21 @@ services:
     build: .
     image: goal-tracker:local
     restart: unless-stopped
+    group_add:
+      - ${GOAL_FILE_GID:-1000}
     ports:
       - "127.0.0.1:3000:3000"
     environment:
       TRACKING_YEAR: "2027"
       TZ: America/Phoenix
+      ENABLE_GOAL_EDITING: ${ENABLE_GOAL_EDITING:-false}
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m
     volumes:
       - type: bind
-        source: ./examples/goals.json
-        target: /run/config/goals.json
-        read_only: true
+        source: ./examples
+        target: /run/config
         bind:
           create_host_path: false
       - type: volume
