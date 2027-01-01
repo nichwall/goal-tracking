@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Yeargrid{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Yeargrid home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>yeargrid</span></a>
+    {% block nav %}
+    <nav class="view-switch" aria-label="View">
+      <a href="{{ dailyUrl }}" {% if activeView == 'daily' %}aria-current="page"{% endif %}>Daily Grid</a>
+      <a href="/year" {% if activeView == 'year' %}aria-current="page"{% endif %}>Year Summary</a>
+    </nav>
+    {% endblock %}
+  </header>
+  <main id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

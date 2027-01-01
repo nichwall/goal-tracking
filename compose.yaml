@@ -1,0 +1,26 @@
+services:
+  goal-tracker:
+    build: .
+    image: goal-tracker:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      TRACKING_YEAR: "2027"
+      TZ: America/Phoenix
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    volumes:
+      - type: bind
+        source: ./examples/goals.json
+        target: /run/config/goals.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: volume
+        source: goal-data-2027
+        target: /var/lib/goal-tracker
+
+volumes:
+  goal-data-2027:

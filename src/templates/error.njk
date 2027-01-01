@@ -1,0 +1,7 @@
+{% extends "layout.njk" %}
+{% set activeView = '' %}
+{% block nav %}{% endblock %}
+{% block title %}{{ title or 'Something went wrong' }} · Yeargrid{% endblock %}
+{% block content %}
+<section class="error-card"><p class="eyebrow">YEARGRID</p><h1>{{ title or 'This page is unavailable' }}</h1><p>{{ message or 'Check the address and try again.' }}</p><p><a class="button-link" href="/year">Year Summary</a> <a class="button-link secondary" href="{{ dailyUrl or '/days/2026-01-01' }}">Daily Grid</a></p></section>
+{% endblock %}

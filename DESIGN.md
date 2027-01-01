@@ -21,13 +21,13 @@ The JSON file uses positions `1` through `8` for the surrounding cells, clockwis
 
 ### 2.2 Daily view and year overview
 
-The deployment serves one configured calendar year only. Its year overview links to each date in that year, and previous/next-day controls and a date picker stay within that year. There is no in-app year selector or cross-deployment history view. A separate deployment and goal file can be associated with another year. A deployment whose tracking year is earlier than the current year in the `TZ` timezone is read-only; a deployment for the current or a future year can record changes.
+The deployment serves one configured calendar year only. Previous/next-day controls and the Daily Grid date picker stay within that year. There is no in-app year selector or cross-deployment history view. A separate deployment and goal file can be associated with another year. A deployment whose tracking year is earlier than the current year in the `TZ` timezone is read-only; a deployment for the current or a future year can record changes.
 
 The daily view opens on today's date when today is in the configured year. Otherwise, the root page opens the yearly summary. Day navigation is bounded by January 1 and December 31 of the configured year. The Daily Grid has a date selector and previous/next-day controls so the user can record or clear a completion for today or backdate it to another date in the deployment year.
 
-The upper-right view switch has exactly two options: `Daily Grid` and `Year Summary`. Daily Grid opens the selected date; Year Summary opens the full yearly grid summary. Selecting a task's preview icon in Year Summary opens its task year detail. That detail has one return navigation target: Year Summary.
+The upper-right view switch has exactly two options: `Daily Grid` and `Year Summary`. Daily Grid opens the selected date; Year Summary opens the full yearly grid summary. Tapping a task cell in Year Summary opens its task year detail. That detail has one return navigation target: Year Summary.
 
-On wide screens, the daily view renders the full 9×9 grid. At a narrow-screen breakpoint of 48rem (768px) or less, it renders only the center 3×3: the main goal is at the center, and each of the eight category cells shows `tasks done / tasks due` for that date. The count includes only daily and every-N-days tasks due on the selected date. Period-quota tasks are excluded from this count and shown separately with their current period progress and availability or completion state. A category tile links to a view of its corresponding outer 3×3 section; that view keeps the selected date and has a link back to the main category grid. The layout is selected with responsive CSS; JavaScript may enhance navigation but is not required for the server-rendered route to work.
+On wide screens, the daily view renders the full 9×9 grid. At a narrow-screen breakpoint of 48rem (768px) or less, it renders only the center 3×3: the main goal is at the center, and each of the eight category cells shows `tasks done / tasks due` for that date. The count includes only daily tasks. Monthly-goal tasks (`timesPerMonth`, `oncePerMonth`, `twicePerMonth`) and annual-goal tasks are excluded from this count and remain visible in their category grid with period progress. A category tile links to a view of its corresponding outer 3×3 section; that view keeps the selected date and has a link back to the main category grid. The layout is selected with responsive CSS; JavaScript may enhance navigation but is not required for the server-rendered route to work.
 
 For a task with a scheduled occurrence:
 
@@ -37,13 +37,13 @@ For a task with a scheduled occurrence:
 
 Each task/date completion is boolean: done or not done. There are no partial completion values or multiple marks for one task on the same date. A task that is not due on a selected date is not applicable; period quotas are calculated by counting the task's completed dates in the relevant period.
 
-Period-quota tasks do not have fixed due dates. A `oncePerYear` task has a target of one completion in the configured year. A `oncePerMonth` task has a target of one completion in the selected calendar month; a `twicePerMonth` task has a target of two completions in that month. They are available on any date in their period until their target is met. Once the target is met, they appear only on their recorded completion dates. A twice-per-month task requires two distinct dates because each task/date has one complete/incomplete state.
+Period-goal tasks do not have fixed due dates. A `oncePerYear` task has a target of one completion in the configured year. A `oncePerMonth` task has a target of one completion in the selected calendar month; a `twicePerMonth` task has a target of two completions in that month. The target is a progress goal, never a completion limit: each task can be completed on every date in its period, including after meeting the target. A twice-per-month task can therefore show progress such as `31/2 this month`; each task/date still has one boolean completion state.
 
 If the end of a monthly period passes before its target is met, the task is shown as missed for that month. Backdated completion is allowed, so filling the remaining quota can resolve that missed status. An unfinished annual quota is shown as missed after the configured year ends. Period progress is shown separately from daily due-task counts, such as `1/2 this month`.
 
-The yearly grid summary keeps the full 9×9 layout on wide screens and summarizes each task cell over the deployment year. Daily and every-N-days tasks show completed occurrences out of due occurrences, a completion percentage, and a twelve-month progress strip. Monthly quota tasks show completed occurrences against their monthly target and which months met target. `oncePerYear` tasks show `0/1` or `1/1` and their completion date when complete. On narrow screens, Year Summary shows the center 3×3 with annual totals for each category; selecting a category opens its corresponding outer 3×3 with annual task summaries. Only Year Summary task cells have a distinct preview icon; selecting it opens that task's year detail without changing completion state. Daily Grid task cells have completion controls only. The daily category counts exclude period-quota tasks; their current period progress and available/completed state are shown separately.
+The yearly grid summary keeps the full 9×9 layout on wide screens and summarizes each task cell over the deployment year. Daily tasks show completed occurrences out of due occurrences, a completion percentage, and a twelve-month progress strip. Monthly goal tasks, including `timesPerMonth`, show how many distinct months met target out of twelve; extra completion dates within a month do not increase yearly progress beyond one met month, while month detail shows every completed date and its raw count. `oncePerYear` tasks show `0/1` or `1/1` and their completion date when complete. On narrow screens, Year Summary shows the center 3×3 with annual totals for each category; selecting a category opens its corresponding outer 3×3 with annual task summaries. Tapping any Year Summary task cell opens its task year detail without changing completion state. Daily Grid task cells have completion controls only. The daily category counts exclude period-goal tasks; their current period progress and availability state are shown separately.
 
-The task year detail focuses on one selected task. For daily or every-N-days tasks it shows the annual completion total and month-by-month daily status; for monthly quota tasks it shows each month's quota progress; for an annual event it shows whether it is open, missed, or complete and its completion date. On mobile, month details stack vertically. It is opened from the task preview icon and links back only to the full yearly grid.
+The task year detail focuses on one selected task. For daily tasks it shows the annual completion total and month-by-month daily status; for monthly goal tasks it shows each month's goal progress and checked dates; for an annual event it shows whether it is open, missed, or complete and its completion date. On mobile, month details stack vertically. It is opened by tapping a task cell and links back only to the full yearly grid.
 
 ### 2.3 Interaction
 
@@ -53,7 +53,7 @@ Use server-rendered HTML forms. Completing or clearing a task submits a POST req
 
 ### 3.1 Runtime contract
 
-The container receives exactly one complete JSON plan file at runtime. `GOAL_DATA_FILE` is a required environment variable containing its path. The host mounts the file read-only, for example at `/run/config/goals.json`, and sets `GOAL_DATA_FILE=/run/config/goals.json`. Directory mounts and multiple-file catalogs are unsupported.
+The container receives exactly one complete JSON plan file at runtime. The host mounts the file read-only at the fixed container path `/run/config/goals.json`. Directory mounts and multiple-file catalogs are unsupported.
 
 The server reads and validates the file during startup. A missing, unreadable, malformed, or invalid file prevents the server from becoming ready; the error identifies the invalid field or constraint without dumping unrelated secrets. Changes to the mounted file take effect after the container restarts. The app does not write to this file or reload it in place.
 
@@ -84,13 +84,13 @@ Frequency variants are:
 
 ```json
 { "type": "daily" }
-{ "type": "everyNDays", "intervalDays": 3 }
+{ "type": "timesPerMonth", "count": 10 }
 { "type": "oncePerYear" }
 { "type": "oncePerMonth" }
 { "type": "twicePerMonth" }
 ```
 
-`intervalDays` must be a positive integer. The deployment's `trackingYear` is evaluated independently: daily tasks are due every date in that year; every-N-days tasks are due on January 1 and every Nth day thereafter (January 1 + N days, +2N days, and so on). Period-quota tasks can be completed on any date in their year or month. Their targets are fixed by type: one in the year, one in each month, or two on distinct dates in each month.
+`count` must be a positive integer. `timesPerMonth` is a monthly goal with that many completions as its target; for example, a former “every 3 days” cadence is represented as `10 times per month`. The count is a goal, not a cap. Daily tasks are due every date in the deployment year. Monthly-goal tasks can be completed on any date in their month, and annual-goal tasks on any date in their year. Their targets are `count` per month, one per month, two per month, or one per year according to type. Every task/date remains a boolean completion.
 
 The complete file must have exactly eight sections with unique positions, no duplicate IDs, no more than eight tasks in a section, and no duplicate task cells in a section. Unknown schema versions and unknown frequency types are startup errors. Text is plain text, escaped by the renderer; source data cannot supply markup or executable content.
 
@@ -137,7 +137,7 @@ The server stores data for the deployment's `trackingYear` only:
 
 1. Completion records keyed by `(task_id, completed_on)`, where `completed_on` is an ISO calendar date (`YYYY-MM-DD`) and not a timestamp. A row means complete; no row for a due occurrence means incomplete. Clearing a completion deletes the row.
 
-Before inserting a period-quota completion, the application transaction checks the task's completion count in the relevant year or month against its target. The database primary key prevents duplicate completion for the same task and date. For `twicePerMonth`, two rows for the same task must have different dates. Clearing a completion frees that quota slot. Dates are interpreted as calendar dates; timestamps are not used to determine whether a task is due or missed.
+When inserting a period-goal completion, the database primary key prevents duplicate completion for the same task and date. Additional distinct dates can always be recorded, including after the displayed target is reached. Clearing a completion deletes only that date's row. Dates are interpreted as calendar dates; timestamps are not used to determine whether a task is due or missed.
 
 Completion rows are retained if a task disappears from the mounted file. They do not appear in the grid until a matching task ID is present again. Each deployment has a separate SQLite database volume; an older year's deployment and its goal file are kept separately for read-only review. Database backups are the operator's responsibility; back up each persistent data volume.
 
@@ -151,7 +151,7 @@ Use Node.js LTS with TypeScript, Fastify for HTTP handling, Nunjucks for server-
 
 | Method and path | Behavior |
 | --- | --- |
-| `GET /` | Redirect to today's daily view if today is in `TRACKING_YEAR`; otherwise redirect to `/year`. |
+| `GET /` | Redirect to today's daily view if today is in `TRACKING_YEAR`; otherwise redirect to the nearest day at the edge of `TRACKING_YEAR`. |
 | `GET /year` | Render the full 9×9 yearly grid summary for the deployment's tracking year. |
 | `GET /year/categories/:sectionId` | Render one category's 3×3 yearly summary for a valid section. |
 | `GET /tasks/:taskId/year` | Render annual detail for one task, with a link back to the yearly grid and links to relevant daily dates. |
@@ -161,7 +161,7 @@ Use Node.js LTS with TypeScript, Fastify for HTTP handling, Nunjucks for server-
 | `POST /days/:date/categories/:sectionId/tasks/:taskId` | Form action `complete` or `clear` from a category view; validate task/date/frequency and section membership, update history, then redirect to that category on the same day. |
 | `GET /healthz` | Return health/readiness status without returning goal contents or user history. |
 
-Dates must be valid ISO dates within `TRACKING_YEAR`. Invalid route values or dates outside the configured year return a client error page. Unknown task IDs and attempts to complete a scheduled task on a non-due date are rejected with a clear message. Period-quota tasks accept completion on any date in their period until the target is met; attempts beyond the quota are rejected. Completion POST requests to a past-year deployment return a read-only response and do not modify SQLite.
+Dates must be valid ISO dates within `TRACKING_YEAR`. Invalid route values or dates outside the configured year return a client error page. Unknown task IDs and attempts to complete a scheduled task on a non-due date are rejected with a clear message. Period-goal tasks accept completion on any date in their period without a cap. Completion POST requests to a past-year deployment return a read-only response and do not modify SQLite.
 
 Mutating forms use same-origin/CSRF protection. All rendered goal text is escaped. Error pages do not expose stack traces, mounted-file contents, database paths, or secrets.
 
@@ -171,28 +171,28 @@ The container runs one server process and serves both HTML and CSS. It runs as a
 
 | Setting | Default / requirement | Purpose |
 | --- | --- | --- |
-| `GOAL_DATA_FILE` | Required | Path to the mounted complete JSON plan file. |
+| — | Fixed path | Complete JSON plan mounted read-only at `/run/config/goals.json`. |
 | `TRACKING_YEAR` | Required | The one calendar year served by this deployment; must match `trackingYear` in the JSON file. |
-| `APP_DATA_DIR` | Required | Writable directory for the SQLite database; mount a persistent volume here. |
+| — | Fixed path | SQLite database is stored at `/var/lib/goal-tracker/goals.sqlite`; mount persistent writable storage at `/var/lib/goal-tracker`. |
 | `TZ` | `UTC` | Valid IANA timezone used for today, calendar boundaries, and missed-date calculations. Invalid values prevent startup. |
-| `PORT` | `3000` | HTTP listen port inside the container. |
+| — | Fixed port | HTTP listens on port `3000` inside the container; Docker port mapping selects the host port. |
 
-The image exposes the configured port. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist `APP_DATA_DIR` across container replacement; the mounted goal file can be replaced independently, followed by a restart to load it. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
+The image exposes port `3000`. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist the `/var/lib/goal-tracker` mount across container replacement; the mounted goal file can be replaced independently, followed by a restart to load it. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
 
 ## 7. Acceptance scenarios
 
 These scenarios are design acceptance criteria, not a request to create or run automated tests:
 
 - A valid file with eight sections and zero through eight tasks per section loads and renders in the specified positions.
-- A task due every three days is due January 1, January 4, January 7, and so on, including in leap years.
+- A `timesPerMonth` task with target `10` accepts ten or more distinct completion dates in each month, with progress shown against ten.
 - A due task left incomplete is shown incomplete on its date and missed after that date passes in the configured timezone; an intervening date shows not applicable and the next due date.
 - A `oncePerYear` task can be completed on any date in the deployment year, appears only on its completion date afterward, and can be completed once in a separate deployment for another year.
-- A `oncePerMonth` task permits one completion on any date in each month; a `twicePerMonth` task permits completions on two distinct dates. Both show period progress, become missed after an unmet month ends, and allow backdated completions to fill the quota.
+- `oncePerMonth`, `twicePerMonth`, and `oncePerYear` tasks permit completion on any distinct date in the period without a cap. They show count against the goal (which can exceed it), become missed after an unmet period ends, and allow backdated completions.
 - A completion can be added or cleared for a past date, and the redirect returns to that date's view.
-- Selecting a task's preview icon opens its year detail without toggling completion; returning from the detail restores the full yearly grid.
+- Tapping a task cell opens its year detail without toggling completion; returning from the detail restores the full yearly grid.
 - At or below the narrow-screen breakpoint, the daily page shows the center 3×3 with one done/due count per category; opening a category shows its corresponding 3×3 and keeps the selected date.
-- At or below the narrow-screen breakpoint, Year Summary shows the center 3×3 with annual category totals; opening a category shows its corresponding task summary grid, and selecting a task preview opens the task year detail.
+- At or below the narrow-screen breakpoint, Year Summary shows the center 3×3 with annual category totals; opening a category shows its corresponding task summary grid, and tapping a task cell opens the task year detail.
 - Missing or invalid mounted JSON prevents readiness with a useful validation error; editing a valid mounted file requires a restart before the new plan appears.
-- A JSON `trackingYear` that does not match `TRACKING_YEAR` prevents startup; a deployment for a year before the current user-local year allows browsing but rejects completion changes.
+- A JSON `trackingYear` that does not match `TRACKING_YEAR` prevents startup; a deployment for a year before the current user-local year opens on its final day, allows browsing, and rejects completion changes.
 - Replacing or restarting the container while retaining the database volume preserves completion history; setting `TZ` controls all date calculations without creating a user setting.
 - A removed task is absent from the grid while its stored completion rows remain available if that stable task ID is later restored.
