@@ -11,7 +11,8 @@ FROM node:24-alpine AS production-deps
 WORKDIR /app
 RUN apk add --no-cache python3 make g++
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev \
+    && rm -rf node_modules/better-sqlite3/deps/sqlite3
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production TZ=UTC
