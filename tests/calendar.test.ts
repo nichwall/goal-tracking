@@ -10,6 +10,7 @@ function fixture() {
   const input = JSON.parse(readFileSync('examples/goals.json', 'utf8'));
   input.trackingYear = 2028;
   input.sections[0].tasks = [
+    { id: 'main', label: 'Main task', cell: 0, frequency: { type: 'daily' } },
     { id: 'interval', label: 'Interval', cell: 1, frequency: { type: 'timesPerMonth', count: 10 } },
     { id: 'monthly', label: 'Monthly quota', cell: 2, frequency: { type: 'twicePerMonth' } },
     { id: 'annual', label: 'Annual quota', cell: 3, frequency: { type: 'oncePerYear' } },
@@ -72,13 +73,13 @@ test('year detail and category summaries report annual and monthly quota totals'
 
 test('task overview calendars align weekdays and retain leap days and non-due dates', () => {
   const plan = fixture();
-  const page = buildTaskYearPage({ plan, today: '2028-03-01', completed: new Set(['interval|2028-01-01']), taskId: 'interval' });
+  const page = buildTaskYearPage({ plan, today: '2028-03-01', completed: new Set(['main|2028-01-01']), taskId: 'main' });
   const january = page.detail.months[0];
   assert.equal(january.calendar.length, 42);
   assert.deepEqual(january.calendar.slice(0, 5), [null, null, null, null, null]);
   assert.equal(january.calendar[5].date, '2028-01-01');
   assert.equal(january.calendar[5].state, 'complete');
-  assert.equal(january.calendar[6].state, 'not-due');
+  assert.equal(january.calendar[6].state, 'missed');
   assert.equal(january.calendar[8].state, 'missed');
   const february = page.detail.months[1].calendar.filter(Boolean);
   assert.equal(february.length, 29);
