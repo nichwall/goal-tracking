@@ -1,19 +1,55 @@
 # Goal Tracker
 
-A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup, while completion history is kept in SQLite.
+A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup. Completion history is loaded from SQLite at startup and served from memory; SQLite snapshots are written by a background worker after two seconds without completion actions.
 
 ## Run locally
 
-Use Node.js 24 or newer. Set `TRACKING_YEAR` to the same four digit year as the mounted plan. `TZ` defaults to `UTC` and must name an installed IANA timezone.
+Use Rust 1.85 or newer and Cargo. Set `TRACKING_YEAR` to the same four digit year as the mounted plan. `TZ` defaults to `UTC` and must name a valid IANA timezone.
 
 ```sh
-npm ci
-TRACKING_YEAR=2027 TZ=America/Phoenix npm run dev
+TRACKING_YEAR=2027 TZ=America/Phoenix \
+  GOAL_FILE=examples/goals.json \
+  DATABASE_PATH=.local-data/goals.sqlite \
+  cargo run --locked
 ```
 
-The server expects the complete plan at `/run/config/goals.json` and stores the database at `/var/lib/goal-tracker/goals.sqlite`. For local development, create those paths and copy [examples/goals.json](examples/goals.json) to the fixed plan path. The server does not support an alternate goal file environment variable.
+`cargo run` uses the incremental development profile. `GOAL_FILE` and `DATABASE_PATH` are optional; without them, the server uses `/run/config/goals.json` and `/var/lib/goal-tracker/goals.sqlite`, as it does in the container.
 
-Run `npm run build` to compile TypeScript and `npm test` for parser, calendar, persistence, and HTTP integration checks. The core pages, date picker, and completion forms work without JavaScript.
+The service is implemented in Rust and serves server-rendered HTML plus JSON endpoints. The runtime container contains the Rust executable and timezone data.
+
+## Rust API profiling
+
+The profiling harness calls the Rust server repeatedly across representative routes. Start the server with the example plan and a disposable local database, then run the harness in another terminal:
+
+```sh
+TRACKING_YEAR=2027 TZ=America/Phoenix \
+  GOAL_FILE=examples/goals.json DATABASE_PATH=.local-data/profile.sqlite \
+  PROFILE_TIMINGS=1 cargo run --release --locked
+```
+
+```sh
+python3 scripts/profile_rust_api.py --base-url http://127.0.0.1:3000 \
+  --year 2027 --iterations 50 --concurrency 1
+```
+
+The default run reports client-observed mean, median, p95, maximum, status counts, failures, and throughput for each route. It includes health, CSS, JSON, daily, category, weekly, yearly, and task-year reads. Use `--iterations`, `--concurrency`, `--timeout`, and `--base-url` to adjust a run.
+
+To include completion writes, start another server using a separate disposable database path, then pass `--include-writes`:
+
+```sh
+TRACKING_YEAR=2027 TZ=America/Phoenix \
+  GOAL_FILE=examples/goals.json DATABASE_PATH=.local-data/profile-writes.sqlite \
+  PROFILE_TIMINGS=1 cargo run --release --locked
+```
+
+```sh
+python3 scripts/profile_rust_api.py --year 2027 --iterations 30 \
+  --concurrency 1 --include-writes
+```
+
+Write mode profiles both completion endpoints by pairing each `complete` request with a `clear` request for the same task and date. Those writes run serially even if read-only requests use concurrency. The script attempts cleanup if a clear request fails; use a disposable database for this profile.
+
+With `PROFILE_TIMINGS=1`, the server writes one `PROFILE` line per request to stderr, including `handler_ms`, accumulated `state_ms` and `build_ms`, plus each phase's percentage of handler time. State timing measures in-memory completion access. Build timing covers daily, category-day, weekly, year, category-year, and task-year response work; those spans include state access made while building the response, so `state_ms` and `build_ms` overlap and their percentages should not be added. `handler_ms` ends when the server has constructed the response; client latency also includes network and response-body transfer. Profiling output is disabled by default.
 
 ## Docker
 
@@ -25,9 +61,9 @@ docker compose up -d --build
 
 Open <http://localhost:3000>. [compose.yaml](compose.yaml) uses the included 2027 example plan and the `America/Phoenix` timezone. To use your own plan, change the bind mount's `source` and set `TRACKING_YEAR` to match its year. For a different tracking year, use a separate named data volume as well.
 
-Completion history persists in the `goal-data-2027` named volume. Use `docker compose down` to stop and remove the container while retaining history. `docker compose down -v` also deletes that history. After changing the mounted plan, run `docker compose restart` to load it. The image's `/healthz` health check is inherited by Compose.
+Completion history persists in the `goal-data-2027` named volume. Completion changes are saved to SQLite two seconds after the last completion action. The server does not force a final save on shutdown, so a process exit within that two-second window can lose the latest changes. Use `docker compose down` to stop and remove the container while retaining saved history. `docker compose down -v` also deletes that history. After changing the mounted plan, run `docker compose restart` to load it. The image health check probes `/healthz`.
 
-Build the image and run it with one read-only plan file mount and one persistent writable database volume. A new empty named volume inherits the image directory's ownership; host bind mounts must be writable by the image's non-root `node` UID/GID (`1000`).
+Build the image and run it with one read-only plan file mount and one persistent writable database volume. A new empty named volume inherits the image directory's ownership; host bind mounts must be writable by the image's non-root UID/GID (`10001`).
 
 ```sh
 docker build -t goal-tracker:local .

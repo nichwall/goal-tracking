@@ -77,14 +77,14 @@ h1 { margin: 0; font-size: 18px; line-height: 1.08; letter-spacing: -.045em; }
 .task-action:focus-within { outline: 3px solid #df9d34; outline-offset: -3px; z-index: 1; }
 .readonly-action { color: #5d7070; font-size: 11px; font-weight: 650; }
 .empty-cell { border-color: transparent; background: #f8f9f6; }
-.month-strip { display: flex; width: 100%; gap: 2px; margin-top: 3px; }
-.month { display: inline-block; width: 8px; height: 8px; min-width: 8px; border-radius: 2px; background: #b9c9ca; }
+.month-strip { display: grid; width: 100%; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-top: 3px; }
+.month { display: block; width: 100%; aspect-ratio: 1; min-width: 0; border-radius: 2px; background: #b9c9ca; }
 .month.met { background: #398360; }
 .month.missed { background: #cc8a29; }
 .month.future { background: #a8bdc2; }
 .state-summary { color: var(--ink); text-decoration: none; }
 .state-summary:hover { background: #f5faf7; }
-.daily-mobile, .year-mobile { display: none; }
+.daily-mobile.daily-section-list, .year-mobile { display: none; }
 .breadcrumb { margin: 15px 0 -8px; color: var(--muted); font-size: 13px; }
 .breadcrumb a { font-weight: 700; }
 .back-link { display: inline-flex; margin: 0 0 9px; padding: 8px 12px; border-radius: 999px; background: white; font-size: 13px; font-weight: 700; text-decoration: none; }
@@ -136,7 +136,8 @@ h1 { margin: 0; font-size: 18px; line-height: 1.08; letter-spacing: -.045em; }
   .summary-quotas ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summary-quotas li { min-width: 0; }
   .daily-desktop, .year-desktop { display: none; }
-  .daily-mobile, .year-mobile { display: block; }
+  .daily-mobile.daily-section-list { display: grid; }
+  .year-mobile { display: block; }
   .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; border-radius: 12px; }
   .board-cell { min-height: 112px; aspect-ratio: auto; padding: clamp(6px, 2.4vw, 13px); gap: 5px; }
   .board-daily-section .board-cell, .board-year-section .board-cell { min-height: 160px; }
@@ -277,3 +278,17 @@ progress::-moz-progress-bar { background: #2e7a5b; border-radius: 99px; }
   .date-picker button { padding-inline: 10px; }
   .task-category { display: none; }
 }
+
+/* Compact mobile daily view: category sections with ordered task cards. */
+.daily-goal-banner { display: flex; flex-direction: column; gap: 5px; margin: 10px 0 14px; padding: 14px; border-radius: 14px; background: #183d40; color: #fff; }
+.daily-goal-banner .cell-kicker { color: #afd5cd; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+.daily-goal-banner strong { font-size: 17px; line-height: 1.25; }
+.daily-section-list { display: grid; gap: 12px; padding-bottom: 20px; }
+.daily-list-section { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.daily-list-section > h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 9px; font-size: 16px; }
+.daily-list-section > h2 a { color: var(--ink); text-decoration: none; }
+.daily-list-section > h2 span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.daily-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.daily-task-list .board-cell { min-height: 104px; border-radius: 9px; }
+.daily-task-list .task-card-button { padding: 9px; }
+@media (max-width: 480px) { .daily-task-list { grid-template-columns: 1fr; } .daily-list-section { padding: 10px; } }

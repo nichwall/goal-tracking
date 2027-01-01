@@ -152,7 +152,7 @@ Completion rows are retained if a task disappears from the mounted file. They do
 
 ### 5.1 Technology and rendering
 
-Use Node.js LTS with TypeScript, Fastify for HTTP handling, Nunjucks for server-rendered templates, and SQLite for user data. Build TypeScript into the server image. There is no separate frontend build, SPA, client-side application, or PWA service worker. CSS is served by the same container.
+Use Rust with Axum for HTTP handling, server-rendered HTML templates, and SQLite for user data. Build the Rust executable into the server image. There is no separate frontend build, SPA, client-side application, or PWA service worker. CSS is served by the same container.
 
 ### 5.2 Routes
 
