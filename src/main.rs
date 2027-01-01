@@ -231,6 +231,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let app = Router::new()
         .route("/healthz", get(health))
         .route("/static/styles.css", get(styles))
+        .route("/static/scroll-restoration.js", get(scroll_restoration))
         .route("/", get(home))
         .route("/days", get(days_query))
         .route("/days/:date", get(day))
@@ -482,6 +483,12 @@ async fn styles() -> impl IntoResponse {
     (
         [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
         include_str!("public/styles.css"),
+    )
+}
+async fn scroll_restoration() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        include_str!("public/scroll-restoration.js"),
     )
 }
 async fn home(State(s): State<App>) -> Redirect {
@@ -1612,7 +1619,7 @@ fn html_page(title: &str, content: &str, headers: HeaderMap) -> Response {
     } else {
         format!("<nav class='view-switch' aria-label='View'><a href='/' {}>Daily Grid</a><a href='/week' {}>Weekly Summary</a><a href='/year' {}>Year Summary</a></nav>",if active=="daily"{"aria-current='page'"}else{""},if active=="weekly"{"aria-current='page'"}else{""},if active=="year"{"aria-current='page'"}else{""})
     };
-    let html=format!("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='color-scheme' content='light'><title>{}</title><link rel='stylesheet' href='/static/styles.css'></head><body><header class='site-header'><a class='brand' href='/' aria-label='Yeargrid home'><span class='brand-mark' aria-hidden='true'><i></i><i></i><i></i><i></i></span><span>yeargrid</span></a>{nav}</header><main id='main-content'>{}</main></body></html>",esc(title),content);
+    let html=format!("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='color-scheme' content='light'><title>{}</title><link rel='stylesheet' href='/static/styles.css'><script src='/static/scroll-restoration.js' defer></script></head><body><header class='site-header'><a class='brand' href='/' aria-label='Yeargrid home'><span class='brand-mark' aria-hidden='true'><i></i><i></i><i></i><i></i></span><span>yeargrid</span></a>{nav}</header><main id='main-content'>{}</main></body></html>",esc(title),content);
     let mut response = Html(html).into_response();
     for (k,v) in [("X-Content-Type-Options","nosniff"),("Referrer-Policy","same-origin"),("X-Frame-Options","DENY"),("Content-Security-Policy","default-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'")]{response.headers_mut().insert(k,HeaderValue::from_static(v));}
     response.headers_mut().insert(
