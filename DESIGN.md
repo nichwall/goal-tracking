@@ -4,7 +4,7 @@
 
 This document defines the first version of a single-user goal tracker. It is a server-rendered website in a Docker container. Each deployment is associated with one tracking year, one runtime-mounted JSON plan for that year, one timezone configured through the container environment, and one SQLite database containing that year's completion history.
 
-The first version does not include a PWA, offline use, a separate frontend application, in-app authentication, or goal editing in the website. The goal file is the authoritative source for the grid and its tasks.
+The application does not include a PWA, offline use, a separate frontend application, or in-app authentication. The goal file is the authoritative source for the grid and its tasks; an optional environment-gated editor can replace it during annual setup.
 
 ## 2. Product model
 
@@ -55,9 +55,9 @@ Use server-rendered HTML forms. Completing or clearing a task submits a POST req
 
 ### 3.1 Runtime contract
 
-The container receives exactly one complete JSON plan file at runtime. The host mounts the file read-only at the fixed container path `/run/config/goals.json`. Directory mounts and multiple-file catalogs are unsupported.
+The container receives exactly one complete JSON plan file at runtime at `/run/config/goals.json`. The host mounts the containing directory. The directory must be writable by the app process only when the optional editor is enabled; directory mounts and multiple-file catalogs remain unsupported as plan sources.
 
-The server reads and validates the file during startup. A missing, unreadable, malformed, or invalid file prevents the server from becoming ready; the error identifies the invalid field or constraint without dumping unrelated secrets. Changes to the mounted file take effect after the container restarts. The app does not write to this file or reload it in place.
+The server reads and validates the file during startup. A missing, unreadable, malformed, or invalid file prevents the server from becoming ready; the error identifies the invalid field or constraint without dumping unrelated secrets. When editing is enabled, the guided editor validates the complete plan and atomically replaces the mounted file. The running process continues serving its startup-loaded plan until restarted.
 
 ### 3.2 JSON shape
 
@@ -176,17 +176,18 @@ Mutating forms use same-origin/CSRF protection. All rendered goal text is escape
 
 ## 6. Docker runtime and configuration
 
-The container runs one server process and serves both HTML and CSS. It runs as a non-root user. The goal file mount is read-only; the database directory is writable and persistent.
+The container runs one server process and serves both HTML and CSS. It runs as a non-root user. The mounted config directory is writable only when the editor is enabled; the database directory is writable and persistent.
 
 | Setting | Default / requirement | Purpose |
 | --- | --- | --- |
-| — | Fixed path | Complete JSON plan mounted read-only at `/run/config/goals.json`. |
+| — | Fixed path | Complete JSON plan at `/run/config/goals.json`, supplied through a mounted directory. |
 | `TRACKING_YEAR` | Required | The one calendar year served by this deployment; must match `trackingYear` in the JSON file. |
 | — | Fixed path | SQLite database is stored at `/var/lib/goal-tracker/goals.sqlite`; mount persistent writable storage at `/var/lib/goal-tracker`. |
 | `TZ` | `UTC` | Valid IANA timezone used for today, calendar boundaries, and missed-date calculations. Invalid values prevent startup. |
+| `ENABLE_GOAL_EDITING` | `false` | Set to `true` or `1` to expose the guided plan editor and permit validated writes to the mounted plan file. |
 | — | Fixed port | HTTP listens on port `3000` inside the container; Docker port mapping selects the host port. |
 
-The image exposes port `3000`. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist the `/var/lib/goal-tracker` mount across container replacement; the mounted goal file can be replaced independently, followed by a restart to load it. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
+The image exposes port `3000`. Operators should bind it only to a trusted network or place it behind a reverse proxy that enforces their access policy. `/healthz` is the container health-check target. Persist the `/var/lib/goal-tracker` mount across container replacement. Keep `ENABLE_GOAL_EDITING` disabled outside annual setup. A past-year deployment should retain its own goal-file mount and database volume and expose the app read-only.
 
 ## 7. Acceptance scenarios
 
@@ -202,7 +203,7 @@ These scenarios are design acceptance criteria, not a request to create or run a
 - Tapping a task cell opens its year detail without toggling completion; returning from the detail restores the full yearly grid.
 - At or below the narrow-screen breakpoint, the daily page shows the center 3×3 with one done/due count per category; opening a category shows its corresponding 3×3 and keeps the selected date.
 - At or below the narrow-screen breakpoint, Year Summary shows the center 3×3 with annual category totals; opening a category shows its corresponding task summary grid, and tapping a task cell opens the task year detail.
-- Missing or invalid mounted JSON prevents readiness with a useful validation error; editing a valid mounted file requires a restart before the new plan appears.
+- Missing or invalid mounted JSON prevents readiness with a useful validation error; when editing is enabled, valid submissions replace the mounted file and require a restart before the new plan appears.
 - A JSON `trackingYear` that does not match `TRACKING_YEAR` prevents startup; a deployment for a year before the current user-local year opens on its final day, allows browsing, and rejects completion changes.
 - Replacing or restarting the container while retaining the database volume preserves completion history; setting `TZ` controls all date calculations without creating a user setting.
 - A removed task is absent from the grid while its stored completion rows remain available if that stable task ID is later restored.

@@ -138,6 +138,9 @@ enum Frequency {
 #[derive(Clone)]
 struct App {
     plan: Plan,
+    goal_file: std::path::PathBuf,
+    editing_enabled: bool,
+    edit_draft: Arc<RwLock<Plan>>,
     completions: Arc<RwLock<CompletionState>>,
     persist_tx: SyncSender<()>,
     year: i32,
@@ -164,6 +167,58 @@ struct WeekQuery {
 #[derive(Deserialize)]
 struct Mutation {
     action: String,
+    _csrf: Option<String>,
+}
+#[derive(Deserialize)]
+struct EditorMainForm {
+    _csrf: Option<String>,
+    plan_id: String,
+    main_goal: String,
+}
+#[derive(Deserialize)]
+struct EditorCategoryForm {
+    _csrf: Option<String>,
+    category: String,
+    id: String,
+    task_id_0: String,
+    task_id_1: String,
+    task_id_2: String,
+    task_id_3: String,
+    task_id_4: String,
+    task_id_5: String,
+    task_id_6: String,
+    task_id_7: String,
+    task_id_8: String,
+    task_label_0: String,
+    task_label_1: String,
+    task_label_2: String,
+    task_label_3: String,
+    task_label_4: String,
+    task_label_5: String,
+    task_label_6: String,
+    task_label_7: String,
+    task_label_8: String,
+    task_frequency_0: String,
+    task_frequency_1: String,
+    task_frequency_2: String,
+    task_frequency_3: String,
+    task_frequency_4: String,
+    task_frequency_5: String,
+    task_frequency_6: String,
+    task_frequency_7: String,
+    task_frequency_8: String,
+    task_count_0: String,
+    task_count_1: String,
+    task_count_2: String,
+    task_count_3: String,
+    task_count_4: String,
+    task_count_5: String,
+    task_count_6: String,
+    task_count_7: String,
+    task_count_8: String,
+}
+#[derive(Deserialize)]
+struct EditorSaveForm {
     _csrf: Option<String>,
 }
 
@@ -221,7 +276,11 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .parse()
         .map_err(|_| "TZ must name a valid IANA timezone")?;
     let state = App {
+        edit_draft: Arc::new(RwLock::new(plan.clone())),
         plan,
+        goal_file: std::path::PathBuf::from(goal_file),
+        editing_enabled: env::var("ENABLE_GOAL_EDITING")
+            .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true")),
         completions,
         persist_tx,
         year,
@@ -248,6 +307,14 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .route("/week/:start", get(week))
         .route("/api/plan", get(api_plan))
         .route("/api/completions", get(api_completions))
+        .route("/edit", get(editor_start))
+        .route("/edit/main", get(editor_main).post(editor_main_submit))
+        .route(
+            "/edit/categories/:position",
+            get(editor_category).post(editor_category_submit),
+        )
+        .route("/edit/review", get(editor_review))
+        .route("/edit/save", post(editor_save))
         .fallback(not_found)
         .layer(middleware::from_fn(profile_request))
         .with_state(state);
@@ -787,6 +854,364 @@ async fn week(State(s): State<App>, Path(start): Path<String>, headers: HeaderMa
 }
 async fn api_plan(State(s): State<App>) -> Json<Plan> {
     Json(s.plan)
+}
+async fn editor_start(State(s): State<App>) -> Response {
+    if !s.editing_enabled {
+        return error(StatusCode::NOT_FOUND, "Page not found.");
+    }
+    Redirect::to("/edit/main").into_response()
+}
+async fn editor_main(State(s): State<App>, headers: HeaderMap) -> Response {
+    if !s.editing_enabled {
+        return error(StatusCode::NOT_FOUND, "Page not found.");
+    }
+    let plan = s.edit_draft.read().unwrap().clone();
+    let (headers, csrf) = editor_headers(&s, headers);
+    let body = format!(
+        "<section class='editor-wrap'><span class='eyebrow'>Goal setup · Step 1 of 10</span><h1>Your main goal</h1><p class='lede'>Set the goal at the center of your year grid.</p><form class='editor-form' method='post' action='/edit/main'><input type='hidden' name='_csrf' value='{csrf}'><label>Plan ID<input name='plan_id' required maxlength='120' value='{}'></label><label>Main goal<textarea name='main_goal' required rows='3' maxlength='500'>{}</textarea></label><div class='editor-actions'><button type='submit'>Save and continue</button></div></form></section>",
+        esc(&plan.plan_id), esc(&plan.main_goal)
+    );
+    html_page("Edit goals · Main goal", &body, headers)
+}
+async fn editor_main_submit(
+    State(s): State<App>,
+    headers: HeaderMap,
+    Form(form): Form<EditorMainForm>,
+) -> Response {
+    if !s.editing_enabled {
+        return error(StatusCode::NOT_FOUND, "Page not found.");
+    }
+    if !editor_request_ok(&s, &headers, &form._csrf) {
+        return editor_security_error();
+    }
+    if form.plan_id.trim().is_empty() || form.main_goal.trim().is_empty() {
+        return error(StatusCode::BAD_REQUEST, "Enter a plan ID and a main goal.");
+    }
+    {
+        let mut draft = s.edit_draft.write().unwrap();
+        draft.plan_id = form.plan_id;
+        draft.main_goal = form.main_goal;
+    }
+    Redirect::to("/edit/categories/1").into_response()
+}
+async fn editor_category(
+    State(s): State<App>,
+    Path(position): Path<u8>,
+    headers: HeaderMap,
+) -> Response {
+    if !s.editing_enabled {
+        return error(StatusCode::NOT_FOUND, "Page not found.");
+    }
+    if !(1..=8).contains(&position) {
+        return error(StatusCode::NOT_FOUND, "Category not found.");
+    }
+    let draft = s.edit_draft.read().unwrap();
+    let section = draft
+        .sections
+        .iter()
+        .find(|x| x.position == position)
+        .unwrap();
+    let mut fields = String::new();
+    for cell in 0..=8 {
+        let task = section.tasks.iter().find(|task| task.cell == cell);
+        let id = task.map(|x| x.id.as_str()).unwrap_or("");
+        let label = task.map(|x| x.label.as_str()).unwrap_or("");
+        let (frequency, count) = task
+            .map(|task| frequency_editor_values(&task.frequency))
+            .unwrap_or(("daily", "".into()));
+        fields.push_str(&format!(
+            "<fieldset class='editor-task'><legend>{}</legend><label>Task label<input name='task_label_{cell}' maxlength='300' value='{}' {}></label><input type='hidden' name='task_id_{cell}' value='{}'><label>Frequency<select name='task_frequency_{cell}'>{}</select></label><label class='frequency-count'>Times per month<input type='number' name='task_count_{cell}' min='1' max='1000' value='{}'></label></fieldset>",
+            if cell == 0 { "Main task · center cell".to_string() } else { format!("Task cell {cell} · optional") },
+            esc(label), if cell == 0 { "required" } else { "" }, esc(id), frequency_options(frequency), esc(&count)
+        ));
+    }
+    let (headers, csrf) = editor_headers(&s, headers);
+    let back = if position == 1 {
+        "/edit/main".to_string()
+    } else {
+        format!("/edit/categories/{}", position - 1)
+    };
+    let body = format!(
+        "<section class='editor-wrap'><span class='eyebrow'>Goal setup · Step {} of 10</span><h1>Category {position}</h1><p class='lede'>Add a category and its tasks. Leave optional task labels empty to keep those cells empty.</p><form class='editor-form' method='post' action='/edit/categories/{position}'><input type='hidden' name='_csrf' value='{csrf}'><label>Category label<input name='category' maxlength='200' required value='{}'></label><input type='hidden' name='id' value='{}'>{fields}<div class='editor-actions'><a class='round-link' href='{back}'>Back</a><button type='submit'>{}</button></div></form></section>",
+        position + 1, esc(&section.category), esc(&section.id), if position == 8 { "Review plan" } else { "Save and continue" }
+    );
+    html_page("Edit goals · Category", &body, headers)
+}
+async fn editor_category_submit(
+    State(s): State<App>,
+    Path(position): Path<u8>,
+    headers: HeaderMap,
+    Form(form): Form<EditorCategoryForm>,
+) -> Response {
+    if !s.editing_enabled {
+        return error(StatusCode::NOT_FOUND, "Page not found.");
+    }
+    if !(1..=8).contains(&position) {
+        return error(StatusCode::NOT_FOUND, "Category not found.");
+    }
+    if !editor_request_ok(&s, &headers, &form._csrf) {
+        return editor_security_error();
+    }
+    let task_ids = [
+        &form.task_id_0,
+        &form.task_id_1,
+        &form.task_id_2,
+        &form.task_id_3,
+        &form.task_id_4,
+        &form.task_id_5,
+        &form.task_id_6,
+        &form.task_id_7,
+        &form.task_id_8,
+    ];
+    let task_labels = [
+        &form.task_label_0,
+        &form.task_label_1,
+        &form.task_label_2,
+        &form.task_label_3,
+        &form.task_label_4,
+        &form.task_label_5,
+        &form.task_label_6,
+        &form.task_label_7,
+        &form.task_label_8,
+    ];
+    let task_frequencies = [
+        &form.task_frequency_0,
+        &form.task_frequency_1,
+        &form.task_frequency_2,
+        &form.task_frequency_3,
+        &form.task_frequency_4,
+        &form.task_frequency_5,
+        &form.task_frequency_6,
+        &form.task_frequency_7,
+        &form.task_frequency_8,
+    ];
+    let task_counts = [
+        &form.task_count_0,
+        &form.task_count_1,
+        &form.task_count_2,
+        &form.task_count_3,
+        &form.task_count_4,
+        &form.task_count_5,
+        &form.task_count_6,
+        &form.task_count_7,
+        &form.task_count_8,
+    ];
+    if form.category.trim().is_empty() || task_labels[0].trim().is_empty() {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "Enter a category and its required main task.",
+        );
+    }
+    let mut tasks = Vec::new();
+    for cell in 0..9 {
+        let label = task_labels[cell].trim();
+        if label.is_empty() {
+            continue;
+        }
+        let frequency = match parse_editor_frequency(task_frequencies[cell], task_counts[cell]) {
+            Some(frequency) => frequency,
+            None => {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "Choose a valid frequency and positive monthly count.",
+                )
+            }
+        };
+        let id = if task_ids[cell].trim().is_empty() {
+            editor_id(&form.id, label)
+        } else {
+            task_ids[cell].clone()
+        };
+        tasks.push(Task {
+            id,
+            label: label.to_string(),
+            cell: cell as u8,
+            frequency,
+        });
+    }
+    let mut draft = s.edit_draft.write().unwrap();
+    let Some(section) = draft.sections.iter_mut().find(|x| x.position == position) else {
+        return error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The draft plan is unavailable.",
+        );
+    };
+    section.id = if form.id.trim().is_empty() {
+        editor_id("category", &form.category)
+    } else {
+        form.id
+    };
+    section.category = form.category.trim().to_string();
+    section.tasks = tasks;
+    drop(draft);
+    if position == 8 {
+        Redirect::to("/edit/review").into_response()
+    } else {
+        Redirect::to(&format!("/edit/categories/{}", position + 1)).into_response()
+    }
+}
+async fn editor_review(State(s): State<App>, headers: HeaderMap) -> Response {
+    if !s.editing_enabled {
+        return error(StatusCode::NOT_FOUND, "Page not found.");
+    }
+    let plan = s.edit_draft.read().unwrap().clone();
+    let (headers, csrf) = editor_headers(&s, headers);
+    let mut summary = format!(
+        "<p><strong>Main goal:</strong> {}</p><ol class='editor-review-list'>",
+        esc(&plan.main_goal)
+    );
+    for section in &plan.sections {
+        summary.push_str(&format!("<li><strong>{}</strong><span>{} tasks</span><a href='/edit/categories/{}'>Edit</a></li>", esc(&section.category), section.tasks.len(), section.position));
+    }
+    summary.push_str("</ol>");
+    let body = format!(
+        "<section class='editor-wrap'><span class='eyebrow'>Goal setup · Step 10 of 10</span><h1>Review your plan</h1><p class='lede'>Saving replaces the mounted JSON file. Restart the container to load this plan into the tracker.</p>{summary}<form method='post' action='/edit/save'><input type='hidden' name='_csrf' value='{csrf}'><div class='editor-actions'><a class='round-link' href='/edit/categories/8'>Back</a><button type='submit'>Validate and save plan</button></div></form></section>"
+    );
+    html_page("Edit goals · Review", &body, headers)
+}
+async fn editor_save(
+    State(s): State<App>,
+    headers: HeaderMap,
+    Form(form): Form<EditorSaveForm>,
+) -> Response {
+    if !s.editing_enabled {
+        return error(StatusCode::NOT_FOUND, "Page not found.");
+    }
+    if !editor_request_ok(&s, &headers, &form._csrf) {
+        return editor_security_error();
+    }
+    let plan = s.edit_draft.read().unwrap().clone();
+    if let Err(message) = validate_plan(&plan, s.year) {
+        let body = format!("<section class='editor-wrap'><span class='eyebrow'>Plan not saved</span><h1>Fix the plan before saving</h1><p class='notice'>{}</p><a class='button-link' href='/edit/main'>Return to editor</a></section>", esc(&message));
+        return html_page("Edit goals · Validation error", &body, headers);
+    }
+    if atomic_write_plan(&s.goal_file, &plan).is_err() {
+        let body = "<section class='editor-wrap'><span class='eyebrow'>Plan not saved</span><h1>Could not write the goals file</h1><p class='notice'>Check that the mounted config directory is writable by the goal-tracker process, then try again.</p><a class='button-link' href='/edit/review'>Return to review</a></section>";
+        return html_page("Edit goals · Save error", body, headers);
+    }
+    let body = "<section class='editor-wrap'><span class='eyebrow'>Plan saved</span><h1>Your goals file is updated</h1><p class='lede'>Restart the container to load the new plan. The tracker is still using the plan that was loaded at startup.</p><a class='button-link' href='/edit/main'>Continue editing</a></section>";
+    html_page("Edit goals · Saved", body, headers)
+}
+fn editor_headers(s: &App, mut headers: HeaderMap) -> (HeaderMap, String) {
+    let nonce = headers
+        .get(header::COOKIE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(cookie_nonce)
+        .map(str::to_string)
+        .unwrap_or_else(random_nonce);
+    if headers
+        .get(header::COOKIE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(cookie_nonce)
+        .is_none()
+    {
+        headers.insert(
+            header::COOKIE,
+            HeaderValue::from_str(&format!("goal_csrf={nonce}")).unwrap(),
+        );
+    }
+    let csrf = csrf_token(s, Some(&nonce));
+    (headers, csrf)
+}
+fn editor_request_ok(s: &App, headers: &HeaderMap, token: &Option<String>) -> bool {
+    same_origin(headers) && check_csrf(s, headers, token)
+}
+fn editor_security_error() -> Response {
+    error(
+        StatusCode::FORBIDDEN,
+        "This form expired or failed its security check. Reload the page and try again.",
+    )
+}
+fn frequency_editor_values(frequency: &Frequency) -> (&'static str, String) {
+    match frequency {
+        Frequency::Daily => ("daily", String::new()),
+        Frequency::OncePerYear => ("oncePerYear", String::new()),
+        Frequency::OncePerMonth => ("oncePerMonth", String::new()),
+        Frequency::TwicePerMonth => ("twicePerMonth", String::new()),
+        Frequency::TimesPerMonth { count } => ("timesPerMonth", count.to_string()),
+    }
+}
+fn frequency_options(selected: &str) -> String {
+    [
+        ("daily", "Daily"),
+        ("oncePerYear", "Once per year"),
+        ("oncePerMonth", "Once per month"),
+        ("twicePerMonth", "Twice per month"),
+        ("timesPerMonth", "Times per month"),
+    ]
+    .iter()
+    .map(|(value, label)| {
+        format!(
+            "<option value='{value}' {}>{label}</option>",
+            if *value == selected { "selected" } else { "" }
+        )
+    })
+    .collect()
+}
+fn parse_editor_frequency(value: &str, count: &str) -> Option<Frequency> {
+    match value {
+        "daily" => Some(Frequency::Daily),
+        "oncePerYear" => Some(Frequency::OncePerYear),
+        "oncePerMonth" => Some(Frequency::OncePerMonth),
+        "twicePerMonth" => Some(Frequency::TwicePerMonth),
+        "timesPerMonth" => count
+            .parse::<u32>()
+            .ok()
+            .filter(|count| *count > 0)
+            .map(|count| Frequency::TimesPerMonth { count }),
+        _ => None,
+    }
+}
+fn editor_id(prefix: &str, label: &str) -> String {
+    fn slug(text: &str) -> String {
+        text.chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    '-'
+                }
+            })
+            .collect::<String>()
+            .split('-')
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("-")
+    }
+    let prefix = slug(prefix);
+    let label = slug(label);
+    format!(
+        "{}-{}",
+        if prefix.is_empty() { "goal" } else { &prefix },
+        if label.is_empty() { "item" } else { &label }
+    )
+}
+fn atomic_write_plan(path: &std::path::Path, plan: &Plan) -> std::io::Result<()> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(std::path::Path::new("."));
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let temporary = parent.join(format!(
+        ".{name}.{}.{}.tmp",
+        std::process::id(),
+        random_nonce()
+    ));
+    let bytes = serde_json::to_vec_pretty(plan).map_err(std::io::Error::other)?;
+    let result = (|| {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)?;
+        use std::io::Write;
+        file.write_all(&bytes)?;
+        file.sync_all()?;
+        fs::rename(&temporary, path)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result
 }
 async fn api_completions(State(s): State<App>) -> Json<Vec<(String, String)>> {
     let _state_timer = StateTimer::start();
@@ -1617,7 +2042,9 @@ fn html_page(title: &str, content: &str, headers: HeaderMap) -> Response {
     } else if title.contains("unavailable") {
         String::new()
     } else {
-        format!("<nav class='view-switch' aria-label='View'><a href='/' {}>Daily Grid</a><a href='/week' {}>Weekly Summary</a><a href='/year' {}>Year Summary</a></nav>",if active=="daily"{"aria-current='page'"}else{""},if active=="weekly"{"aria-current='page'"}else{""},if active=="year"{"aria-current='page'"}else{""})
+        let editor = env::var("ENABLE_GOAL_EDITING")
+            .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+        format!("<nav class='view-switch' aria-label='View'><a href='/' {}>Daily Grid</a><a href='/week' {}>Weekly Summary</a><a href='/year' {}>Year Summary</a>{}</nav>",if active=="daily"{"aria-current='page'"}else{""},if active=="weekly"{"aria-current='page'"}else{""},if active=="year"{"aria-current='page'"}else{""},if editor{"<a href='/edit'>Edit goals</a>"}else{""})
     };
     let html=format!("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='color-scheme' content='light'><title>{}</title><link rel='stylesheet' href='/static/styles.css'><script src='/static/scroll-restoration.js' defer></script></head><body><header class='site-header'><a class='brand' href='/' aria-label='Yeargrid home'><span class='brand-mark' aria-hidden='true'><i></i><i></i><i></i><i></i></span><span>yeargrid</span></a>{nav}</header><main id='main-content'>{}</main></body></html>",esc(title),content);
     let mut response = Html(html).into_response();
