@@ -4,16 +4,15 @@ A single-user, server-rendered goal tracker for one calendar year. The goal plan
 
 ## Run locally
 
-Use Node.js 24 or newer. Set `TRACKING_YEAR` to the same four digit year as the mounted plan. `TZ` defaults to `UTC` and must name an installed IANA timezone.
+Use Rust 1.85 or newer and Cargo. Set `TRACKING_YEAR` to the same four digit year as the mounted plan. `TZ` defaults to `UTC` and must name a valid IANA timezone.
 
 ```sh
-npm ci
-TRACKING_YEAR=2027 TZ=America/Phoenix npm run dev
+TRACKING_YEAR=2027 TZ=America/Phoenix cargo run --release
 ```
 
 The server expects the complete plan at `/run/config/goals.json` and stores the database at `/var/lib/goal-tracker/goals.sqlite`. For local development, create those paths and copy [examples/goals.json](examples/goals.json) to the fixed plan path. The server does not support an alternate goal file environment variable.
 
-Run `npm run build` to compile TypeScript and `npm test` for parser, calendar, persistence, and HTTP integration checks. The core pages, date picker, and completion forms work without JavaScript.
+The service is implemented in Rust and serves server-rendered HTML plus JSON endpoints. The runtime container contains the Rust executable and timezone data; Node and npm are not present.
 
 ## Docker
 
@@ -25,9 +24,9 @@ docker compose up -d --build
 
 Open <http://localhost:3000>. [compose.yaml](compose.yaml) uses the included 2027 example plan and the `America/Phoenix` timezone. To use your own plan, change the bind mount's `source` and set `TRACKING_YEAR` to match its year. For a different tracking year, use a separate named data volume as well.
 
-Completion history persists in the `goal-data-2027` named volume. Use `docker compose down` to stop and remove the container while retaining history. `docker compose down -v` also deletes that history. After changing the mounted plan, run `docker compose restart` to load it. The image's `/healthz` health check is inherited by Compose.
+Completion history persists in the `goal-data-2027` named volume. Use `docker compose down` to stop and remove the container while retaining history. `docker compose down -v` also deletes that history. After changing the mounted plan, run `docker compose restart` to load it. The image health check probes `/healthz`.
 
-Build the image and run it with one read-only plan file mount and one persistent writable database volume. A new empty named volume inherits the image directory's ownership; host bind mounts must be writable by the image's non-root `node` UID/GID (`1000`).
+Build the image and run it with one read-only plan file mount and one persistent writable database volume. A new empty named volume inherits the image directory's ownership; host bind mounts must be writable by the image's non-root UID/GID (`10001`).
 
 ```sh
 docker build -t goal-tracker:local .
