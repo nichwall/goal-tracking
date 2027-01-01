@@ -1,6 +1,6 @@
 # Goal Tracker
 
-A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup. An optional guided editor can replace that JSON file when `ENABLE_GOAL_EDITING=true`; restart the container to load a saved plan. Completion history is loaded from SQLite at startup and served from memory; SQLite snapshots are written by a background worker after two seconds without completion actions.
+A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup. If the file is missing, the server starts in setup state: the home page shows instructions when editing is disabled and opens the blank guided editor when `ENABLE_GOAL_EDITING=true`. Restart the container after saving to load the plan. Completion history is loaded from SQLite at startup and served from memory; SQLite snapshots are written by a background worker after two seconds without completion actions.
 
 ## Run locally
 

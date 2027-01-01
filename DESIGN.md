@@ -57,7 +57,7 @@ Use server-rendered HTML forms. Completing or clearing a task submits a POST req
 
 The container receives exactly one complete JSON plan file at runtime at `/run/config/goals.json`. The host mounts the containing directory. The directory must be writable by the app process only when the optional editor is enabled; directory mounts and multiple-file catalogs remain unsupported as plan sources.
 
-The server reads and validates the file during startup. A missing, unreadable, malformed, or invalid file prevents the server from becoming ready; the error identifies the invalid field or constraint without dumping unrelated secrets. When editing is enabled, the guided editor validates the complete plan and atomically replaces the mounted file. The running process continues serving its startup-loaded plan until restarted.
+The server reads and validates the file during startup. An unreadable, malformed, or invalid existing file prevents startup; errors identify the invalid field or constraint without dumping unrelated secrets. If the file is missing, the server starts without a loaded plan. With editing disabled, the home page explains how to provide a plan or enable editing; with editing enabled, the home page opens the blank guided editor. The editor validates the complete plan and atomically writes the mounted file. The running process continues serving its startup-loaded state until restarted.
 
 ### 3.2 JSON shape
 
@@ -203,7 +203,8 @@ These scenarios are design acceptance criteria, not a request to create or run a
 - Tapping a task cell opens its year detail without toggling completion; returning from the detail restores the full yearly grid.
 - At or below the narrow-screen breakpoint, the daily page shows the center 3×3 with one done/due count per category; opening a category shows its corresponding 3×3 and keeps the selected date.
 - At or below the narrow-screen breakpoint, Year Summary shows the center 3×3 with annual category totals; opening a category shows its corresponding task summary grid, and tapping a task cell opens the task year detail.
-- Missing or invalid mounted JSON prevents readiness with a useful validation error; when editing is enabled, valid submissions replace the mounted file and require a restart before the new plan appears.
+- A missing plan file starts in setup state: the home page shows setup instructions when editing is disabled and opens the blank editor when enabled. Invalid existing JSON prevents startup with a useful validation error.
+- With editing enabled and no existing plan file, a valid submission creates the mounted JSON file; restarting loads it into the tracker.
 - A JSON `trackingYear` that does not match `TRACKING_YEAR` prevents startup; a deployment for a year before the current user-local year opens on its final day, allows browsing, and rejects completion changes.
 - Replacing or restarting the container while retaining the database volume preserves completion history; setting `TZ` controls all date calculations without creating a user setting.
 - A removed task is absent from the grid while its stored completion rows remain available if that stable task ID is later restored.

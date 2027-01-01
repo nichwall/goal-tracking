@@ -138,6 +138,7 @@ enum Frequency {
 #[derive(Clone)]
 struct App {
     plan: Plan,
+    plan_present: bool,
     goal_file: std::path::PathBuf,
     editing_enabled: bool,
     edit_draft: Arc<RwLock<Plan>>,
@@ -239,9 +240,17 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Err("TRACKING_YEAR outside supported range".into());
     }
     let goal_file = env::var("GOAL_FILE").unwrap_or_else(|_| "/run/config/goals.json".into());
-    let source = fs::read_to_string(&goal_file)?;
-    let mut plan: Plan = serde_json::from_str(&source)?;
-    validate_plan(&plan, year)?;
+    let editing_enabled =
+        env::var("ENABLE_GOAL_EDITING").is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+    let (mut plan, plan_present) = match fs::read_to_string(&goal_file) {
+        Ok(source) => {
+            let plan: Plan = serde_json::from_str(&source)?;
+            validate_plan(&plan, year)?;
+            (plan, true)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (empty_plan(year), false),
+        Err(error) => return Err(Box::new(error)),
+    };
     plan.sections.sort_by_key(|section| section.position);
     let local_database = env::var_os("DATABASE_PATH").is_some();
     let database_path =
@@ -278,9 +287,9 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let state = App {
         edit_draft: Arc::new(RwLock::new(plan.clone())),
         plan,
+        plan_present,
         goal_file: std::path::PathBuf::from(goal_file),
-        editing_enabled: env::var("ENABLE_GOAL_EDITING")
-            .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true")),
+        editing_enabled,
         completions,
         persist_tx,
         year,
@@ -316,6 +325,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .route("/edit/review", get(editor_review))
         .route("/edit/save", post(editor_save))
         .fallback(not_found)
+        .layer(middleware::from_fn_with_state(state.clone(), require_plan))
         .layer(middleware::from_fn(profile_request))
         .with_state(state);
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], 3000))).await?;
@@ -532,6 +542,27 @@ fn validate_plan(p: &Plan, year: i32) -> Result<(), String> {
     }
     Ok(())
 }
+fn empty_plan(year: i32) -> Plan {
+    Plan {
+        schema_version: 1,
+        plan_id: String::new(),
+        tracking_year: year,
+        main_goal: String::new(),
+        sections: (1..=8)
+            .map(|position| Section {
+                id: format!("category-{position}"),
+                position,
+                category: String::new(),
+                tasks: vec![Task {
+                    id: String::new(),
+                    label: String::new(),
+                    cell: 0,
+                    frequency: Frequency::Daily,
+                }],
+            })
+            .collect(),
+    }
+}
 fn rand_secret() -> Vec<u8> {
     let mut b = vec![0u8; 32];
     if let Ok(mut f) = fs::File::open("/dev/urandom") {
@@ -543,8 +574,42 @@ fn rand_secret() -> Vec<u8> {
 async fn health() -> Json<serde_json::Value> {
     Json(serde_json::json!({"status":"ready"}))
 }
+async fn require_plan(State(s): State<App>, req: Request, next: Next) -> Response {
+    let path = req.uri().path();
+    if s.plan_present
+        || path == "/"
+        || path == "/healthz"
+        || path.starts_with("/static/")
+        || path.starts_with("/edit")
+    {
+        next.run(req).await
+    } else {
+        no_goal_file_response(&s)
+    }
+}
 async fn not_found() -> Response {
     error(StatusCode::NOT_FOUND, "Page not found.")
+}
+fn no_goal_file_response(s: &App) -> Response {
+    let message = if s.editing_enabled {
+        "No goal file is present. Create a plan in edit mode, then restart the server to load it."
+    } else {
+        "No goal file is present. Restart the server with edit mode enabled, or add a goals JSON file and restart the server."
+    };
+    let body = if s.editing_enabled {
+        format!(
+            "<section class='error-card'><span class='eyebrow'>Goal plan needed</span><h1>No goal file present</h1><p>{}</p><a class='button-link' href='/edit/main'>Open goal editor</a></section>",
+            esc(message)
+        )
+    } else {
+        format!(
+            "<section class='error-card'><span class='eyebrow'>Goal plan needed</span><h1>No goal file present</h1><p>{}</p></section>",
+            esc(message)
+        )
+    };
+    let mut response = html_page("No goal file present", &body, HeaderMap::new());
+    *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+    response
 }
 async fn styles() -> impl IntoResponse {
     (
@@ -558,11 +623,18 @@ async fn scroll_restoration() -> impl IntoResponse {
         include_str!("public/scroll-restoration.js"),
     )
 }
-async fn home(State(s): State<App>) -> Redirect {
+async fn home(State(s): State<App>) -> Response {
+    if !s.plan_present {
+        return if s.editing_enabled {
+            Redirect::to("/edit/main").into_response()
+        } else {
+            no_goal_file_response(&s)
+        };
+    }
     let first = date(s.year, 1, 1);
     let last = date(s.year, 12, 31);
     let d = s.today().max(first).min(last);
-    Redirect::temporary(&format!("/days/{d}"))
+    Redirect::temporary(&format!("/days/{d}")).into_response()
 }
 async fn days_query(State(s): State<App>, Query(q): Query<DateQuery>) -> Response {
     match q.date {
@@ -916,9 +988,9 @@ async fn editor_category(
         let task = section.tasks.iter().find(|task| task.cell == cell);
         let id = task.map(|x| x.id.as_str()).unwrap_or("");
         let label = task.map(|x| x.label.as_str()).unwrap_or("");
-        let (frequency, count) = task
+        let (frequency, count, days) = task
             .map(|task| frequency_editor_values(&task.frequency))
-            .unwrap_or(("daily", "".into()));
+            .unwrap_or(("daily", "".into(), "".into()));
         fields.push_str(&format!(
             "<fieldset class='editor-task'><legend>{}</legend><label>Task label<input name='task_label_{cell}' maxlength='300' value='{}' {}></label><input type='hidden' name='task_id_{cell}' value='{}'><label>Frequency<select name='task_frequency_{cell}'>{}</select></label><label class='frequency-count'>Times per month<input type='number' name='task_count_{cell}' min='1' max='1000' value='{}'></label></fieldset>",
             if cell == 0 { "Main task · center cell".to_string() } else { format!("Task cell {cell} · optional") },
