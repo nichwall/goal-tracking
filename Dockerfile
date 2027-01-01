@@ -16,7 +16,7 @@ RUN npm ci --omit=dev
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production TZ=UTC
 WORKDIR /app
-RUN apk add --no-cache tzdata \
+RUN apk add --no-cache --upgrade tzdata busybox busybox-binsh ssl_client \
     && mkdir -p /run/config /var/lib/goal-tracker \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
     && chown node:node /var/lib/goal-tracker
