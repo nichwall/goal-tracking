@@ -17,6 +17,40 @@ TRACKING_YEAR=2027 TZ=America/Phoenix \
 
 The service is implemented in Rust and serves server-rendered HTML plus JSON endpoints. The runtime container contains the Rust executable and timezone data; Node and npm are not present.
 
+## Rust API profiling
+
+The profiling harness calls the Rust server repeatedly across representative routes. Start the server with the example plan and a disposable local database, then run the harness in another terminal:
+
+```sh
+TRACKING_YEAR=2027 TZ=America/Phoenix \
+  GOAL_FILE=examples/goals.json DATABASE_PATH=.local-data/profile.sqlite \
+  PROFILE_TIMINGS=1 cargo run --release --locked
+```
+
+```sh
+python3 scripts/profile_rust_api.py --base-url http://127.0.0.1:3000 \
+  --year 2027 --iterations 50 --concurrency 1
+```
+
+The default run reports client-observed mean, median, p95, maximum, status counts, failures, and throughput for each route. It includes health, CSS, JSON, daily, category, weekly, yearly, and task-year reads. Use `--iterations`, `--concurrency`, `--timeout`, and `--base-url` to adjust a run.
+
+To include completion writes, start another server using a separate disposable database path, then pass `--include-writes`:
+
+```sh
+TRACKING_YEAR=2027 TZ=America/Phoenix \
+  GOAL_FILE=examples/goals.json DATABASE_PATH=.local-data/profile-writes.sqlite \
+  PROFILE_TIMINGS=1 cargo run --release --locked
+```
+
+```sh
+python3 scripts/profile_rust_api.py --year 2027 --iterations 30 \
+  --concurrency 1 --include-writes
+```
+
+Write mode profiles both completion endpoints by pairing each `complete` request with a `clear` request for the same task and date. Those writes run serially even if read-only requests use concurrency. The script attempts cleanup if a clear request fails; use a disposable database for this profile.
+
+With `PROFILE_TIMINGS=1`, the server writes one `PROFILE` line per request to stderr, including `handler_ms`, accumulated `db_ms` and `build_ms`, plus each phase's percentage of handler time. Database timing includes SQLite mutex wait and query time. Build timing covers daily, category-day, weekly, year, category-year, and task-year response work; those spans include database calls made while building the response, so `db_ms` and `build_ms` overlap and their percentages should not be added. `handler_ms` ends when the server has constructed the response; client latency also includes network and response-body transfer. Profiling output is disabled by default.
+
 ## Docker
 
 Launch with Compose:

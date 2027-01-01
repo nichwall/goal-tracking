@@ -1,6 +1,8 @@
 use axum::{
+    extract::Request,
     extract::{Path, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
+    middleware::{self, Next},
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
     Form, Json, Router,
@@ -14,9 +16,87 @@ use std::{
     collections::HashSet,
     env, fs,
     net::SocketAddr,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex,
+    },
+    time::Instant,
 };
 type HmacSha256 = Hmac<Sha256>;
+
+#[derive(Clone, Default)]
+struct RequestProfile {
+    db_ns: Arc<AtomicU64>,
+    build_ns: Arc<AtomicU64>,
+}
+tokio::task_local! { static REQUEST_PROFILE: RequestProfile; }
+
+fn add_profile_time(target: fn(&RequestProfile) -> &AtomicU64, start: Instant) {
+    let elapsed = start.elapsed().as_nanos().min(u64::MAX as u128) as u64;
+    let _ = REQUEST_PROFILE.try_with(|p| target(p).fetch_add(elapsed, Ordering::Relaxed));
+}
+fn build_timed<T>(f: impl FnOnce() -> T) -> T {
+    if REQUEST_PROFILE.try_with(|_| ()).is_err() {
+        return f();
+    }
+    let start = Instant::now();
+    let result = f();
+    add_profile_time(|p| &p.build_ns, start);
+    result
+}
+struct DbTimer(Option<Instant>);
+impl DbTimer {
+    fn start() -> Self {
+        Self(REQUEST_PROFILE.try_with(|_| Instant::now()).ok())
+    }
+}
+impl Drop for DbTimer {
+    fn drop(&mut self) {
+        if let Some(start) = self.0 {
+            add_profile_time(|p| &p.db_ns, start);
+        }
+    }
+}
+struct BuildTimer(Option<Instant>);
+impl BuildTimer {
+    fn start() -> Self {
+        Self(REQUEST_PROFILE.try_with(|_| Instant::now()).ok())
+    }
+}
+impl Drop for BuildTimer {
+    fn drop(&mut self) {
+        if let Some(start) = self.0 {
+            add_profile_time(|p| &p.build_ns, start);
+        }
+    }
+}
+async fn profile_request(req: Request, next: Next) -> Response {
+    let enabled =
+        env::var("PROFILE_TIMINGS").is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+    if !enabled {
+        return next.run(req).await;
+    }
+    let method = req.method().to_string();
+    let route = req.uri().path().to_string();
+    let profile = RequestProfile::default();
+    let start = Instant::now();
+    let response = REQUEST_PROFILE.scope(profile.clone(), next.run(req)).await;
+    let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+    let db = profile.db_ns.load(Ordering::Relaxed) as f64 / 1_000_000.0;
+    let build = profile.build_ns.load(Ordering::Relaxed) as f64 / 1_000_000.0;
+    let db_pct = if elapsed > 0.0 {
+        db / elapsed * 100.0
+    } else {
+        0.0
+    };
+    let build_pct = if elapsed > 0.0 {
+        build / elapsed * 100.0
+    } else {
+        0.0
+    };
+    eprintln!("PROFILE method={method} route={route} status={} handler_ms={elapsed:.3} db_ms={db:.3} db_pct={db_pct:.1} build_ms={build:.3} build_pct={build_pct:.1}", response.status().as_u16());
+    response
+}
 
 #[derive(Clone, Deserialize, Serialize)]
 struct Plan {
@@ -161,6 +241,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/plan", get(api_plan))
         .route("/api/completions", get(api_completions))
         .fallback(not_found)
+        .layer(middleware::from_fn(profile_request))
         .with_state(state);
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], 3000))).await?;
     axum::serve(listener, app)
@@ -276,6 +357,7 @@ async fn day(State(s): State<App>, Path(ds): Path<String>, mut headers: HeaderMa
             "Choose a valid date in this tracking year.",
         );
     };
+    let _build_timer = BuildTimer::start();
     if headers
         .get(header::COOKIE)
         .and_then(|x| x.to_str().ok())
@@ -358,7 +440,7 @@ async fn day(State(s): State<App>, Path(ds): Path<String>, mut headers: HeaderMa
     html_page(&format!("Daily goals · {ds}"), &body, headers)
 }
 async fn year_page(State(s): State<App>, headers: HeaderMap) -> Response {
-    let body = render_year_summary(&s);
+    let body = build_timed(|| render_year_summary(&s));
     html_page(&format!("{} Year Summary", s.year), &body, headers)
 }
 async fn day_category(
@@ -386,6 +468,7 @@ async fn day_category(
             HeaderValue::from_str(&format!("goal_csrf={}", random_nonce())).unwrap(),
         );
     }
+    let _build_timer = BuildTimer::start();
     let done = read_for_day(&s, &ds);
     let (due_count, done_count) = section_due_counts(&s, &section.id, &ds);
     let mut body = format!("<div class='context-toolbar'><a class='back-link' href='/days/{ds}'>← Categories</a><h1>{}</h1></div><section class='page-toolbar' aria-label='Day navigation'>{}<p class='inline-total'><strong>{done_count} / {due_count}</strong> scheduled tasks done</p></section>", esc(&section.category), date_controls(&s, &ds));
@@ -424,7 +507,9 @@ async fn year_category(
     let Some(section) = s.plan.sections.iter().find(|x| x.id == section_id) else {
         return error(StatusCode::NOT_FOUND, "Category not found.");
     };
-    let body=format!("<div class='context-toolbar'><a class='back-link' href='/year'>← Year Summary</a><h1>{}</h1><span class='context-year'>{}</span></div><section><h2 class='visually-hidden'>Annual task summaries</h2>{}</section>",esc(&section.category),s.year,render_year_board(&s,section,"year-section",&format!("{} annual task grid",section.category)));
+    let body = build_timed(|| {
+        format!("<div class='context-toolbar'><a class='back-link' href='/year'>← Year Summary</a><h1>{}</h1><span class='context-year'>{}</span></div><section><h2 class='visually-hidden'>Annual task summaries</h2>{}</section>",esc(&section.category),s.year,render_year_board(&s,section,"year-section",&format!("{} annual task grid",section.category)))
+    });
     html_page(
         &format!("{} · {} Summary", section.category, s.year),
         &body,
@@ -445,7 +530,7 @@ async fn task_year(
         return error(StatusCode::NOT_FOUND, "Task not found.");
     };
     let task = section.tasks.iter().find(|t| t.id == task_id).unwrap();
-    let body = render_task_year(&s, section, task);
+    let body = build_timed(|| render_task_year(&s, section, task));
     html_page(
         &format!("{} · {} details", task.label, s.year),
         &body,
@@ -488,6 +573,7 @@ async fn week(State(s): State<App>, Path(start): Path<String>, headers: HeaderMa
             "Choose a week that intersects this tracking year.",
         );
     }
+    let _build_timer = BuildTimer::start();
     let first = date(s.year, 1, 1);
     let last = date(s.year, 12, 31);
     let mut options = String::new();
@@ -515,17 +601,26 @@ async fn week(State(s): State<App>, Path(start): Path<String>, headers: HeaderMa
     } else {
         "<span class='round-link disabled' aria-disabled='true'>Next week →</span>".into()
     };
-    let db = s.db.lock().unwrap();
+    let weekly_counts = {
+        let _db_timer = DbTimer::start();
+        let db = s.db.lock().unwrap();
+        s.plan
+            .sections
+            .iter()
+            .map(|sec| {
+                let t = sec.tasks.iter().find(|t| t.cell == 0).unwrap();
+                db.query_row(
+                    "SELECT count(*) FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ?",
+                    params![t.id, d.to_string(), end.to_string()],
+                    |r| r.get::<_, i64>(0),
+                )
+                .unwrap_or(0)
+            })
+            .collect::<Vec<_>>()
+    };
     let mut body=format!("<h1 class='visually-hidden'>Weekly Summary</h1><section class='weekly-toolbar' aria-label='Week navigation'><form class='week-picker' method='get' action='/week'><label for='week-start'>Choose a week</label><select id='week-start' name='weekStart'>{options}</select><button type='submit'>Go</button></form><nav class='week-nav' aria-label='Week navigation'>{previous_link}{next_link}</nav></section><div class='weekly-table-wrap'><table class='weekly-table'><caption class='visually-hidden'>Cell 0 main task completion counts for the selected week</caption><thead><tr><th scope='col'>Main task</th><th scope='col'>Times this week</th></tr></thead><tbody>");
-    for sec in &s.plan.sections {
+    for (sec, n) in s.plan.sections.iter().zip(weekly_counts) {
         let t = sec.tasks.iter().find(|t| t.cell == 0).unwrap();
-        let n: i64 = db
-            .query_row(
-                "SELECT count(*) FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ?",
-                params![t.id, d.to_string(), end.to_string()],
-                |r| r.get(0),
-            )
-            .unwrap_or(0);
         body.push_str(&format!(
             "<tr><th scope='row'>{}</th><td><strong class='week-count' aria-label='{n} completion{}'>{n}</strong></td></tr>",
             esc(&t.label),
@@ -539,6 +634,7 @@ async fn api_plan(State(s): State<App>) -> Json<Plan> {
     Json(s.plan)
 }
 async fn api_completions(State(s): State<App>) -> Json<Vec<(String, String)>> {
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     let mut stmt=db.prepare("SELECT task_id,completed_on FROM completions WHERE completed_on BETWEEN ? AND ? ORDER BY completed_on,task_id").unwrap();
     let rows = stmt
@@ -587,6 +683,7 @@ async fn mutate(
     if s.year < s.today().year() {
         return error(StatusCode::FORBIDDEN, "This tracking year is read-only.");
     }
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     if m.action == "complete" {
         let _ = db.execute(
@@ -632,6 +729,7 @@ async fn mutate_category(
     if s.year < s.today().year() {
         return error(StatusCode::FORBIDDEN, "This tracking year is read-only.");
     }
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     if m.action == "complete" {
         let _ = db.execute(
@@ -648,6 +746,7 @@ async fn mutate_category(
     Redirect::to(&format!("/days/{ds}/categories/{}", enc(&section_id))).into_response()
 }
 fn read_for_day(s: &App, d: &str) -> HashSet<String> {
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     let mut stmt = db
         .prepare("SELECT task_id FROM completions WHERE completed_on=?")
@@ -665,6 +764,7 @@ fn mobile_section_index(position: u8) -> usize {
     row_order().iter().position(|x| *x == position).unwrap()
 }
 fn completion_count(s: &App, task: &Task, start: NaiveDate, end: NaiveDate) -> i64 {
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     db.query_row(
         "SELECT count(*) FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ?",
@@ -851,14 +951,17 @@ fn year_task_cell(s: &App, task: &Task) -> String {
     format!("<a class='board-cell task-cell state-summary' href='{url}' aria-label='{}: {}, {}. View annual details.'><strong>{}</strong><span class='status'>{summary}</span><small>{detail}</small><div class='month-strip' aria-label='Monthly progress'>{strip}</div></a>",esc(&task.label),esc(&summary),esc(&detail),esc(&task.label))
 }
 fn date_from_db(s: &App, task: &Task, start: NaiveDate, end: NaiveDate) -> Option<NaiveDate> {
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     db.query_row("SELECT completed_on FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ? ORDER BY completed_on LIMIT 1",params![task.id,start.to_string(),end.to_string()],|r|r.get::<_,String>(0)).ok().and_then(|x|parse_date(&x))
 }
 fn last_date_from_db(s: &App, task: &Task, start: NaiveDate, end: NaiveDate) -> Option<NaiveDate> {
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     db.query_row("SELECT completed_on FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ? ORDER BY completed_on DESC LIMIT 1",params![task.id,start.to_string(),end.to_string()],|r|r.get::<_,String>(0)).ok().and_then(|x|parse_date(&x))
 }
 fn task_completion_dates(s: &App, task: &Task) -> HashSet<NaiveDate> {
+    let _db_timer = DbTimer::start();
     let db = s.db.lock().unwrap();
     let mut stmt = db
         .prepare(
