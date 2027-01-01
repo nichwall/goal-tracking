@@ -16,3 +16,6 @@ serde_json = "1"
 sha2 = "0.10"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 urlencoding = "2"
+
+[profile.dev]
+incremental = true

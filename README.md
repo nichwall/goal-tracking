@@ -7,10 +7,13 @@ A single-user, server-rendered goal tracker for one calendar year. The goal plan
 Use Rust 1.85 or newer and Cargo. Set `TRACKING_YEAR` to the same four digit year as the mounted plan. `TZ` defaults to `UTC` and must name a valid IANA timezone.
 
 ```sh
-TRACKING_YEAR=2027 TZ=America/Phoenix cargo run --release
+TRACKING_YEAR=2027 TZ=America/Phoenix \
+  GOAL_FILE=examples/goals.json \
+  DATABASE_PATH=.local-data/goals.sqlite \
+  cargo run --locked
 ```
 
-The server expects the complete plan at `/run/config/goals.json` and stores the database at `/var/lib/goal-tracker/goals.sqlite`. For local development, create those paths and copy [examples/goals.json](examples/goals.json) to the fixed plan path. The server does not support an alternate goal file environment variable.
+`cargo run` uses the incremental development profile. `GOAL_FILE` and `DATABASE_PATH` are optional; without them, the server uses `/run/config/goals.json` and `/var/lib/goal-tracker/goals.sqlite`, as it does in the container.
 
 The service is implemented in Rust and serves server-rendered HTML plus JSON endpoints. The runtime container contains the Rust executable and timezone data; Node and npm are not present.
 

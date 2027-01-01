@@ -100,24 +100,32 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if !(1..=9999).contains(&year) {
         return Err("TRACKING_YEAR outside supported range".into());
     }
-    let source = fs::read_to_string("/run/config/goals.json")?;
+    let goal_file = env::var("GOAL_FILE").unwrap_or_else(|_| "/run/config/goals.json".into());
+    let source = fs::read_to_string(&goal_file)?;
     let mut plan: Plan = serde_json::from_str(&source)?;
     validate_plan(&plan, year)?;
     plan.sections.sort_by_key(|section| section.position);
-    fs::create_dir_all("/var/lib/goal-tracker")?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions("/var/lib/goal-tracker", fs::Permissions::from_mode(0o700))?;
+    let local_database = env::var_os("DATABASE_PATH").is_some();
+    let database_path =
+        env::var("DATABASE_PATH").unwrap_or_else(|_| "/var/lib/goal-tracker/goals.sqlite".into());
+    let database_parent = std::path::Path::new(&database_path)
+        .parent()
+        .unwrap_or(std::path::Path::new("."));
+    if !database_parent.as_os_str().is_empty() {
+        fs::create_dir_all(database_parent)?;
     }
-    let db = Connection::open("/var/lib/goal-tracker/goals.sqlite")?;
     #[cfg(unix)]
-    {
+    if !local_database {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(
-            "/var/lib/goal-tracker/goals.sqlite",
-            fs::Permissions::from_mode(0o600),
-        )?;
+        if !database_parent.as_os_str().is_empty() {
+            fs::set_permissions(database_parent, fs::Permissions::from_mode(0o700))?;
+        }
+    }
+    let db = Connection::open(&database_path)?;
+    #[cfg(unix)]
+    if !local_database {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&database_path, fs::Permissions::from_mode(0o600))?;
     }
     db.pragma_update(None, "journal_mode", "WAL")?;
     db.pragma_update(None, "foreign_keys", "ON")?;
