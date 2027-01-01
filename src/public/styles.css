@@ -28,6 +28,10 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .editor-form > label, .editor-task label { display: grid; gap: 6px; color: #456260; font-size: 13px; font-weight: 700; }
 .editor-form input, .editor-form textarea, .editor-task input, .editor-task select { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
 .editor-form textarea { resize: vertical; }
+.weekday-picker { display: grid; gap: 6px; color: #456260; font-size: 13px; font-weight: 700; }
+.weekday-picker > div { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.weekday-picker label { display: flex; align-items: center; gap: 5px; font-weight: 500; }
+.weekday-picker input { width: auto; min-height: auto; }
 .editor-task { display: grid; grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr) minmax(130px, .7fr); gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
 .editor-task legend { padding: 0 6px; color: var(--teal); font-size: 12px; font-weight: 800; }
 .editor-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px; }

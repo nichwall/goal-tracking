@@ -35,7 +35,7 @@ For a task with a scheduled occurrence:
 - A recorded completion is complete. The user can add or clear completion for any date in the selected year, including a past date.
 - A non-due date is not applicable and shows the next due date when one exists in that year, as well as a "days until due" label.
 
-Each task/date completion is boolean: done or not done. There are no partial completion values or multiple marks for one task on the same date. A task that is not due on a selected date is not applicable; period quotas are calculated by counting the task's completed dates in the relevant period.
+Each task/date completion is boolean: done or not done. There are no partial completion values or multiple marks for one task on the same date. Scheduled tasks can be marked complete on any date, though only due dates contribute to scheduled totals; period quotas are calculated by counting the task's completed dates in the relevant period.
 
 Period-goal tasks do not have fixed due dates. A `oncePerYear` task has a target of one completion in the configured year. A `oncePerMonth` task has a target of one completion in the selected calendar month; a `twicePerMonth` task has a target of two completions in that month. The target is a progress goal, never a completion limit: each task can be completed on every date in its period, including after meeting the target. A twice-per-month task can therefore show progress such as `31/2 this month`; each task/date still has one boolean completion state.
 
@@ -170,7 +170,7 @@ Use Rust with Axum for HTTP handling, server-rendered HTML templates, and SQLite
 | `POST /days/:date/categories/:sectionId/tasks/:taskId` | Form action `complete` or `clear` from a category view; validate task/date/frequency and section membership, update history, then redirect to that category on the same day. |
 | `GET /healthz` | Return health/readiness status without returning goal contents or user history. |
 
-Dates must be valid ISO dates within `TRACKING_YEAR`. Invalid route values or dates outside the configured year return a client error page. Unknown task IDs and attempts to complete a scheduled task on a non-due date are rejected with a clear message. Period-goal tasks accept completion on any date in their period without a cap. Completion POST requests to a past-year deployment return a read-only response and do not modify SQLite.
+Dates must be valid ISO dates within `TRACKING_YEAR`. Invalid route values or dates outside the configured year return a client error page. Unknown task IDs are rejected with a clear message. Completion actions are allowed on any date in the configured year; scheduled counts and summaries include a completion only when its date matches the task's current schedule. Period-goal tasks accept completion on any date in their period without a cap. Completion POST requests to a past-year deployment return a read-only response and do not modify SQLite.
 
 Mutating forms use same-origin/CSRF protection. All rendered goal text is escaped. Error pages do not expose stack traces, mounted-file contents, database paths, or secrets.
 

@@ -126,7 +126,7 @@ struct Task {
     cell: u8,
     frequency: Frequency,
 }
-#[derive(Clone, Copy, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum Frequency {
     Daily,
@@ -134,6 +134,7 @@ enum Frequency {
     OncePerMonth,
     TwicePerMonth,
     TimesPerMonth { count: u32 },
+    DaysOfWeek { days: Vec<String> },
 }
 #[derive(Clone)]
 struct App {
@@ -217,6 +218,15 @@ struct EditorCategoryForm {
     task_count_6: String,
     task_count_7: String,
     task_count_8: String,
+    task_days_0: String,
+    task_days_1: String,
+    task_days_2: String,
+    task_days_3: String,
+    task_days_4: String,
+    task_days_5: String,
+    task_days_6: String,
+    task_days_7: String,
+    task_days_8: String,
 }
 #[derive(Deserialize)]
 struct EditorSaveForm {
@@ -300,6 +310,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .route("/healthz", get(health))
         .route("/static/styles.css", get(styles))
         .route("/static/scroll-restoration.js", get(scroll_restoration))
+        .route("/static/weekday-editor.js", get(weekday_editor))
         .route("/", get(home))
         .route("/days", get(days_query))
         .route("/days/:date", get(day))
@@ -532,6 +543,11 @@ fn validate_plan(p: &Plan, year: i32) -> Result<(), String> {
                     );
                 }
             }
+            if let Frequency::DaysOfWeek { ref days } = t.frequency {
+                if !valid_days(days) {
+                    return Err("Goal file validation failed: weekday list must contain unique weekday names".into());
+                }
+            }
         }
         if !cells.contains(&0) {
             return Err("Goal file validation failed: section requires cell 0 task".into());
@@ -621,6 +637,12 @@ async fn scroll_restoration() -> impl IntoResponse {
     (
         [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
         include_str!("public/scroll-restoration.js"),
+    )
+}
+async fn weekday_editor() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        include_str!("public/weekday-editor.js"),
     )
 }
 async fn home(State(s): State<App>) -> Response {
@@ -991,10 +1013,12 @@ async fn editor_category(
         let (frequency, count, days) = task
             .map(|task| frequency_editor_values(&task.frequency))
             .unwrap_or(("daily", "".into(), "".into()));
+        let chosen: HashSet<_> = days.split(',').collect();
+        let day_picker = WEEKDAYS.iter().map(|day| format!("<label><input type='checkbox' class='weekday-choice' value='{day}' {}>{}</label>", if chosen.contains(day) { "checked" } else { "" }, title_day(day))).collect::<String>();
         fields.push_str(&format!(
-            "<fieldset class='editor-task'><legend>{}</legend><label>Task label<input name='task_label_{cell}' maxlength='300' value='{}' {}></label><input type='hidden' name='task_id_{cell}' value='{}'><label>Frequency<select name='task_frequency_{cell}'>{}</select></label><label class='frequency-count'>Times per month<input type='number' name='task_count_{cell}' min='1' max='1000' value='{}'></label></fieldset>",
+            "<fieldset class='editor-task'><legend>{}</legend><label>Task label<input name='task_label_{cell}' maxlength='300' value='{}' {}></label><input type='hidden' name='task_id_{cell}' value='{}'><label>Frequency<select class='task-frequency' name='task_frequency_{cell}'>{}</select></label><label class='frequency-count'>Times per month<input type='number' name='task_count_{cell}' min='1' max='1000' value='{}'></label><input type='hidden' class='weekday-values' name='task_days_{cell}' value='{}'><div class='weekday-picker'><span>Days of week</span><div>{}</div></div></fieldset>",
             if cell == 0 { "Main task · center cell".to_string() } else { format!("Task cell {cell} · optional") },
-            esc(label), if cell == 0 { "required" } else { "" }, esc(id), frequency_options(frequency), esc(&count)
+            esc(label), if cell == 0 { "required" } else { "" }, esc(id), frequency_options(frequency), esc(&count), esc(&days), day_picker
         ));
     }
     let (headers, csrf) = editor_headers(&s, headers);
@@ -1004,7 +1028,7 @@ async fn editor_category(
         format!("/edit/categories/{}", position - 1)
     };
     let body = format!(
-        "<section class='editor-wrap'><span class='eyebrow'>Goal setup · Step {} of 10</span><h1>Category {position}</h1><p class='lede'>Add a category and its tasks. Leave optional task labels empty to keep those cells empty.</p><form class='editor-form' method='post' action='/edit/categories/{position}'><input type='hidden' name='_csrf' value='{csrf}'><label>Category label<input name='category' maxlength='200' required value='{}'></label><input type='hidden' name='id' value='{}'>{fields}<div class='editor-actions'><a class='round-link' href='{back}'>Back</a><button type='submit'>{}</button></div></form></section>",
+        "<section class='editor-wrap'><span class='eyebrow'>Goal setup · Step {} of 10</span><h1>Category {position}</h1><p class='lede'>Add a category and its tasks. Leave optional task labels empty to keep those cells empty.</p><form class='editor-form' method='post' action='/edit/categories/{position}'><input type='hidden' name='_csrf' value='{csrf}'><label>Category label<input name='category' maxlength='200' required value='{}'></label><input type='hidden' name='id' value='{}'>{fields}<div class='editor-actions'><a class='round-link' href='{back}'>Back</a><button type='submit'>{}</button></div></form><script src='/static/weekday-editor.js' defer></script></section>",
         position + 1, esc(&section.category), esc(&section.id), if position == 8 { "Review plan" } else { "Save and continue" }
     );
     html_page("Edit goals · Category", &body, headers)
@@ -1068,6 +1092,17 @@ async fn editor_category_submit(
         &form.task_count_7,
         &form.task_count_8,
     ];
+    let task_days = [
+        &form.task_days_0,
+        &form.task_days_1,
+        &form.task_days_2,
+        &form.task_days_3,
+        &form.task_days_4,
+        &form.task_days_5,
+        &form.task_days_6,
+        &form.task_days_7,
+        &form.task_days_8,
+    ];
     if form.category.trim().is_empty() || task_labels[0].trim().is_empty() {
         return error(
             StatusCode::BAD_REQUEST,
@@ -1080,7 +1115,11 @@ async fn editor_category_submit(
         if label.is_empty() {
             continue;
         }
-        let frequency = match parse_editor_frequency(task_frequencies[cell], task_counts[cell]) {
+        let frequency = match parse_editor_frequency(
+            task_frequencies[cell],
+            task_counts[cell],
+            task_days[cell],
+        ) {
             Some(frequency) => frequency,
             None => {
                 return error(
@@ -1194,13 +1233,16 @@ fn editor_security_error() -> Response {
         "This form expired or failed its security check. Reload the page and try again.",
     )
 }
-fn frequency_editor_values(frequency: &Frequency) -> (&'static str, String) {
+fn frequency_editor_values(frequency: &Frequency) -> (&'static str, String, String) {
     match frequency {
-        Frequency::Daily => ("daily", String::new()),
-        Frequency::OncePerYear => ("oncePerYear", String::new()),
-        Frequency::OncePerMonth => ("oncePerMonth", String::new()),
-        Frequency::TwicePerMonth => ("twicePerMonth", String::new()),
-        Frequency::TimesPerMonth { count } => ("timesPerMonth", count.to_string()),
+        Frequency::Daily => ("daily", String::new(), String::new()),
+        Frequency::OncePerYear => ("oncePerYear", String::new(), String::new()),
+        Frequency::OncePerMonth => ("oncePerMonth", String::new(), String::new()),
+        Frequency::TwicePerMonth => ("twicePerMonth", String::new(), String::new()),
+        Frequency::TimesPerMonth { count } => ("timesPerMonth", count.to_string(), String::new()),
+        Frequency::DaysOfWeek { days } => {
+            ("daysOfWeek", String::new(), ordered_days(days).join(","))
+        }
     }
 }
 fn frequency_options(selected: &str) -> String {
@@ -1210,6 +1252,7 @@ fn frequency_options(selected: &str) -> String {
         ("oncePerMonth", "Once per month"),
         ("twicePerMonth", "Twice per month"),
         ("timesPerMonth", "Times per month"),
+        ("daysOfWeek", "Days of week"),
     ]
     .iter()
     .map(|(value, label)| {
@@ -1220,7 +1263,7 @@ fn frequency_options(selected: &str) -> String {
     })
     .collect()
 }
-fn parse_editor_frequency(value: &str, count: &str) -> Option<Frequency> {
+fn parse_editor_frequency(value: &str, count: &str, days: &str) -> Option<Frequency> {
     match value {
         "daily" => Some(Frequency::Daily),
         "oncePerYear" => Some(Frequency::OncePerYear),
@@ -1231,8 +1274,76 @@ fn parse_editor_frequency(value: &str, count: &str) -> Option<Frequency> {
             .ok()
             .filter(|count| *count > 0)
             .map(|count| Frequency::TimesPerMonth { count }),
+        "daysOfWeek" => {
+            let names = if days.trim().is_empty() {
+                Vec::new()
+            } else {
+                days.split(',').map(str::trim).map(str::to_string).collect()
+            };
+            valid_days(&names).then_some(Frequency::DaysOfWeek {
+                days: ordered_days(&names),
+            })
+        }
         _ => None,
     }
+}
+const WEEKDAYS: [&str; 7] = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+];
+fn valid_days(days: &[String]) -> bool {
+    !days.is_empty()
+        && days.iter().all(|day| WEEKDAYS.contains(&day.as_str()))
+        && days.iter().collect::<HashSet<_>>().len() == days.len()
+}
+fn ordered_days(days: &[String]) -> Vec<String> {
+    WEEKDAYS
+        .iter()
+        .filter(|day| days.iter().any(|selected| selected == **day))
+        .map(|day| (*day).to_string())
+        .collect()
+}
+fn is_due(frequency: &Frequency, date: NaiveDate) -> bool {
+    match frequency {
+        Frequency::Daily => true,
+        Frequency::DaysOfWeek { days } => days
+            .iter()
+            .any(|day| WEEKDAYS[date.weekday().num_days_from_monday() as usize] == day),
+        _ => false,
+    }
+}
+fn quota_date_is_upcoming(
+    frequency: &Frequency,
+    date: NaiveDate,
+    today: NaiveDate,
+    period_count: i64,
+) -> bool {
+    !matches!(frequency, Frequency::Daily | Frequency::DaysOfWeek { .. })
+        && date >= today
+        && period_count < quota_target(frequency) as i64
+}
+fn title_day(day: &str) -> String {
+    let mut chars = day.chars();
+    chars
+        .next()
+        .map(|c| c.to_ascii_uppercase().to_string() + chars.as_str())
+        .unwrap_or_default()
+}
+fn year_due_count(s: &App, frequency: &Frequency) -> i64 {
+    (1..=12)
+        .map(|month| month_due_count(s, frequency, month))
+        .sum()
+}
+fn month_due_count(s: &App, frequency: &Frequency, month: u32) -> i64 {
+    (1..=month_days(s.year, month))
+        .map(|day| date(s.year, month, day))
+        .filter(|date| is_due(frequency, *date))
+        .count() as i64
 }
 fn editor_id(prefix: &str, label: &str) -> String {
     fn slug(text: &str) -> String {
@@ -1411,7 +1522,7 @@ fn section_due_counts(s: &App, section_id: &str, day: &str) -> (usize, usize) {
     let daily: Vec<_> = section
         .tasks
         .iter()
-        .filter(|t| matches!(t.frequency, Frequency::Daily))
+        .filter(|t| is_due(&t.frequency, parse_date(day).unwrap()))
         .collect();
     (
         daily.len(),
@@ -1487,20 +1598,16 @@ fn year_task_cell(s: &App, task: &Task) -> String {
     let year_start = date(s.year, 1, 1);
     let year_end = date(s.year, 12, 31);
     let url = format!("/tasks/{}/year", enc(&task.id));
-    let (summary, detail, months) = match task.frequency {
+    let (summary, detail, months) = match task.frequency.clone() {
         Frequency::Daily => {
-            let due = if s.year % 4 == 0 && (s.year % 100 != 0 || s.year % 400 == 0) {
-                366
-            } else {
-                365
-            };
+            let due = year_due_count(s, &task.frequency);
             let done = completion_count(s, task, year_start, year_end);
             let mut statuses = Vec::new();
             for m in 1..=12 {
                 let a = date(s.year, m, 1);
                 let b = date(s.year, m, month_days(s.year, m));
                 let count = completion_count(s, task, a, b);
-                let total = month_days(s.year, m) as i64;
+                let total = month_due_count(s, &task.frequency, m);
                 let state = if count == total {
                     "met"
                 } else if b < s.today() {
@@ -1540,6 +1647,43 @@ fn year_task_cell(s: &App, task: &Task) -> String {
                 "Open".into()
             };
             (format!("{} / 1", i64::from(count > 0)), text, Vec::new())
+        }
+        Frequency::DaysOfWeek { .. } => {
+            let due = year_due_count(s, &task.frequency);
+            let done = task_completion_dates(s, task)
+                .into_iter()
+                .filter(|d| is_due(&task.frequency, *d))
+                .count() as i64;
+            let mut statuses = Vec::new();
+            for m in 1..=12 {
+                let total = month_due_count(s, &task.frequency, m);
+                let completed = task_completion_dates(s, task)
+                    .into_iter()
+                    .filter(|d| d.month() == m && is_due(&task.frequency, *d))
+                    .count() as i64;
+                let state = if completed >= total {
+                    "met"
+                } else if date(s.year, m, month_days(s.year, m)) < s.today() {
+                    "missed"
+                } else {
+                    "future"
+                };
+                statuses.push((
+                    state,
+                    format!(
+                        "{}: {} of {} completed; {}",
+                        month_name(m),
+                        completed,
+                        total,
+                        state
+                    ),
+                ));
+            }
+            (
+                format!("{} / {}", done, due),
+                format!("{}% complete", percent(done, due)),
+                statuses,
+            )
         }
         f => {
             let target = quota_target(&f) as i64;
@@ -1643,22 +1787,30 @@ fn category_summary(s: &App, section: &Section) -> String {
     let scheduled: Vec<_> = section
         .tasks
         .iter()
-        .filter(|t| matches!(t.frequency, Frequency::Daily))
+        .filter(|t| matches!(t.frequency, Frequency::Daily | Frequency::DaysOfWeek { .. }))
         .collect();
-    let due = scheduled.len() as i64
-        * if s.year % 4 == 0 && (s.year % 100 != 0 || s.year % 400 == 0) {
-            366
-        } else {
-            365
-        };
+    let due = scheduled
+        .iter()
+        .map(|task| year_due_count(s, &task.frequency))
+        .sum::<i64>();
     let done = scheduled
         .iter()
-        .map(|t| completion_count(s, t, start, end))
+        .map(|t| {
+            task_completion_dates(s, t)
+                .into_iter()
+                .filter(|d| is_due(&t.frequency, *d))
+                .count() as i64
+        })
         .sum::<i64>();
     let monthly: Vec<_> = section
         .tasks
         .iter()
-        .filter(|t| !matches!(t.frequency, Frequency::Daily | Frequency::OncePerYear))
+        .filter(|t| {
+            !matches!(
+                t.frequency,
+                Frequency::Daily | Frequency::DaysOfWeek { .. } | Frequency::OncePerYear
+            )
+        })
         .collect();
     let met = monthly
         .iter()
@@ -1744,7 +1896,7 @@ fn render_task_calendar(s: &App, task: &Task, month: u32) -> String {
         let completed = completion_count(s, task, d, d) > 0;
         let state = if completed {
             "complete"
-        } else if matches!(task.frequency, Frequency::Daily) {
+        } else if is_due(&task.frequency, d) {
             if d < s.today() {
                 "missed"
             } else if d == s.today() {
@@ -1752,17 +1904,19 @@ fn render_task_calendar(s: &App, task: &Task, month: u32) -> String {
             } else {
                 "upcoming"
             }
+        } else if quota_date_is_upcoming(
+            &task.frequency,
+            d,
+            s.today(),
+            task_period_count(s, task, d),
+        ) {
+            "upcoming"
         } else {
-            let count = task_period_count(s, task, d);
-            if count >= quota_target(&task.frequency) as i64 {
-                "upcoming"
-            } else {
-                "upcoming"
-            }
+            "not-scheduled"
         };
         let status = if completed {
             "Completed"
-        } else if matches!(task.frequency, Frequency::Daily) {
+        } else if is_due(&task.frequency, d) {
             if d < s.today() {
                 "Missed"
             } else if d == s.today() {
@@ -1770,6 +1924,8 @@ fn render_task_calendar(s: &App, task: &Task, month: u32) -> String {
             } else {
                 "Upcoming"
             }
+        } else if matches!(task.frequency, Frequency::DaysOfWeek { .. }) {
+            "Not scheduled"
         } else if task_period_count(s, task, d) >= quota_target(&task.frequency) as i64 {
             "Period target met"
         } else {
@@ -1794,29 +1950,40 @@ fn render_task_year(s: &App, section: &Section, task: &Task) -> String {
     let end = date(s.year, 12, 31);
     let first = first_completion_date(s, task, start, end);
     let last = last_completion_date(s, task, start, end);
-    let scheduled = matches!(task.frequency, Frequency::Daily);
+    let scheduled = matches!(
+        task.frequency,
+        Frequency::Daily | Frequency::DaysOfWeek { .. }
+    );
     let annual = matches!(task.frequency, Frequency::OncePerYear);
-    let history = completion_count(s, task, start, end);
+    let history = if scheduled {
+        task_completion_dates(s, task)
+            .into_iter()
+            .filter(|d| is_due(&task.frequency, *d))
+            .count() as i64
+    } else {
+        completion_count(s, task, start, end)
+    };
     let mut months = String::new();
     let mut met = 0i64;
     let mut missed = 0i64;
     if scheduled {
         for m in 1..=12 {
-            let a = date(s.year, m, 1);
-            let b = date(s.year, m, month_days(s.year, m));
-            let done = completion_count(s, task, a, b);
-            let due = month_days(s.year, m) as i64;
+            let done = task_completion_dates(s, task)
+                .into_iter()
+                .filter(|d| d.month() == m && is_due(&task.frequency, *d))
+                .count() as i64;
+            let due = month_due_count(s, &task.frequency, m);
             let history_dates = task_completion_dates(s, task);
             let month_missed = (1..=month_days(s.year, m))
                 .filter(|day| {
                     let d = date(s.year, m, *day);
-                    d < s.today() && !history_dates.contains(&d)
+                    is_due(&task.frequency, d) && d < s.today() && !history_dates.contains(&d)
                 })
                 .count() as i64;
             let upcoming = (1..=month_days(s.year, m))
                 .filter(|day| {
                     let d = date(s.year, m, *day);
-                    d >= s.today() && !history_dates.contains(&d)
+                    is_due(&task.frequency, d) && d >= s.today() && !history_dates.contains(&d)
                 })
                 .count() as i64;
             if done == due {
@@ -1857,11 +2024,7 @@ fn render_task_year(s: &App, section: &Section, task: &Task) -> String {
         met
     };
     let total = if scheduled {
-        if s.year % 4 == 0 && (s.year % 100 != 0 || s.year % 400 == 0) {
-            366
-        } else {
-            365
-        }
+        year_due_count(s, &task.frequency)
     } else if annual {
         1
     } else {
@@ -1948,28 +2111,40 @@ fn render_task_cell(
 ) -> String {
     let d = parse_date(day).unwrap();
     let today = state.today();
-    let daily = matches!(task.frequency, Frequency::Daily);
+    let daily = matches!(
+        task.frequency,
+        Frequency::Daily | Frequency::DaysOfWeek { .. }
+    );
+    let due_today = is_due(&task.frequency, d);
     let mut class = if done {
         "done"
-    } else if daily && d < today {
+    } else if daily && due_today && d < today {
         "missed"
-    } else if daily {
+    } else if daily && due_today {
         "due"
     } else {
         "available"
     };
     let mut status = if done {
         "Done".to_string()
-    } else if daily && d < today {
+    } else if daily && due_today && d < today {
         "Missed · due date passed".to_string()
-    } else if daily {
+    } else if daily && due_today {
         "Due on this date".to_string()
     } else {
         "Available".to_string()
     };
+    if daily && !due_today && !done {
+        let next = (1..=(date(state.year, 12, 31) - d).num_days())
+            .map(|offset| d + chrono::Duration::days(offset))
+            .find(|candidate| is_due(&task.frequency, *candidate));
+        status = next
+            .map(|candidate| format!("Next due {}", candidate.format("%A, %B %-d")))
+            .unwrap_or_else(|| "No more occurrences this year".into());
+    }
     let mut progress = String::new();
     if !daily {
-        let (start, end, target) = match task.frequency {
+        let (start, end, target) = match task.frequency.clone() {
             Frequency::OncePerYear => (date(state.year, 1, 1), date(state.year, 12, 31), 1),
             Frequency::OncePerMonth => (
                 date(state.year, d.month(), 1),
@@ -1987,6 +2162,7 @@ fn render_task_cell(
                 count,
             ),
             Frequency::Daily => unreachable!(),
+            Frequency::DaysOfWeek { .. } => unreachable!(),
         };
         let count = completion_count(state, task, start, end);
         class = if done {
@@ -2051,6 +2227,23 @@ fn frequency(f: &Frequency) -> String {
         Frequency::OncePerMonth => "Once per month".into(),
         Frequency::TwicePerMonth => "Twice per month".into(),
         Frequency::TimesPerMonth { count } => format!("{count} times per month"),
+        Frequency::DaysOfWeek { days } => {
+            let ordered = ordered_days(days);
+            if ordered == ["monday", "tuesday", "wednesday", "thursday", "friday"] {
+                "Every weekday".into()
+            } else if ordered.len() == 1 {
+                format!("Every {}", title_day(&ordered[0]))
+            } else {
+                format!(
+                    "Every {}",
+                    ordered
+                        .iter()
+                        .map(|day| title_day(day))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            }
+        }
     }
 }
 fn quota_target(f: &Frequency) -> u32 {
@@ -2059,6 +2252,7 @@ fn quota_target(f: &Frequency) -> u32 {
         Frequency::TwicePerMonth => 2,
         Frequency::TimesPerMonth { count } => *count,
         Frequency::Daily => 0,
+        Frequency::DaysOfWeek { .. } => 0,
     }
 }
 fn esc(x: &str) -> String {
@@ -2189,4 +2383,78 @@ fn same_origin(h: &HeaderMap) -> bool {
         }
     }
     h.get("sec-fetch-site").and_then(|x| x.to_str().ok()) != Some("cross-site")
+}
+
+#[cfg(test)]
+mod weekday_tests {
+    use super::*;
+
+    #[test]
+    fn weekday_schedule_uses_calendar_days_and_round_trips_in_order() {
+        let schedule = Frequency::DaysOfWeek {
+            days: vec!["friday".into(), "monday".into(), "wednesday".into()],
+        };
+        assert!(is_due(
+            &schedule,
+            NaiveDate::from_ymd_opt(2024, 1, 1).unwrap()
+        ));
+        assert!(!is_due(
+            &schedule,
+            NaiveDate::from_ymd_opt(2024, 1, 6).unwrap()
+        ));
+        assert_eq!(
+            frequency_editor_values(&schedule).2,
+            "monday,wednesday,friday"
+        );
+        assert_eq!(
+            parse_editor_frequency("daysOfWeek", "", "friday,monday"),
+            Some(Frequency::DaysOfWeek {
+                days: vec!["monday".into(), "friday".into()]
+            })
+        );
+    }
+
+    #[test]
+    fn weekday_validation_rejects_empty_unknown_and_duplicate_days() {
+        assert!(parse_editor_frequency("daysOfWeek", "", "").is_none());
+        assert!(parse_editor_frequency("daysOfWeek", "", "monday,funday").is_none());
+        assert!(parse_editor_frequency("daysOfWeek", "", "sunday,sunday").is_none());
+        let sunday = Frequency::DaysOfWeek {
+            days: vec!["sunday".into()],
+        };
+        assert!(is_due(
+            &sunday,
+            NaiveDate::from_ymd_opt(2023, 1, 1).unwrap()
+        ));
+        assert!(is_due(
+            &sunday,
+            NaiveDate::from_ymd_opt(2023, 12, 31).unwrap()
+        ));
+    }
+
+    #[test]
+    fn weekday_frequency_labels_have_expected_special_cases() {
+        let weekdays = Frequency::DaysOfWeek {
+            days: WEEKDAYS[..5].iter().map(|day| (*day).into()).collect(),
+        };
+        assert_eq!(frequency(&weekdays), "Every weekday");
+        let sunday = Frequency::DaysOfWeek {
+            days: vec!["sunday".into()],
+        };
+        assert_eq!(frequency(&sunday), "Every Sunday");
+    }
+
+    #[test]
+    fn quota_calendar_only_highlights_unmet_future_period_dates() {
+        let today = NaiveDate::from_ymd_opt(2027, 6, 15).unwrap();
+        let yesterday = today.pred_opt().unwrap();
+        let tomorrow = today.succ_opt().unwrap();
+        let monthly = Frequency::OncePerMonth;
+        assert!(!quota_date_is_upcoming(&monthly, yesterday, today, 0));
+        assert!(quota_date_is_upcoming(&monthly, today, today, 0));
+        assert!(quota_date_is_upcoming(&monthly, tomorrow, today, 0));
+        assert!(!quota_date_is_upcoming(&monthly, tomorrow, today, 1));
+        let yearly = Frequency::OncePerYear;
+        assert!(!quota_date_is_upcoming(&yearly, tomorrow, today, 1));
+    }
 }
