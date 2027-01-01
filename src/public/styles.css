@@ -277,3 +277,17 @@ progress::-moz-progress-bar { background: #2e7a5b; border-radius: 99px; }
   .date-picker button { padding-inline: 10px; }
   .task-category { display: none; }
 }
+
+/* Compact mobile daily view: category sections with ordered task cards. */
+.daily-goal-banner { display: flex; flex-direction: column; gap: 5px; margin: 10px 0 14px; padding: 14px; border-radius: 14px; background: #183d40; color: #fff; }
+.daily-goal-banner .cell-kicker { color: #afd5cd; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+.daily-goal-banner strong { font-size: 17px; line-height: 1.25; }
+.daily-section-list { display: grid; gap: 12px; padding-bottom: 20px; }
+.daily-list-section { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.daily-list-section > h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 9px; font-size: 16px; }
+.daily-list-section > h2 a { color: var(--ink); text-decoration: none; }
+.daily-list-section > h2 span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.daily-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.daily-task-list .board-cell { min-height: 104px; border-radius: 9px; }
+.daily-task-list .task-card-button { padding: 9px; }
+@media (max-width: 480px) { .daily-task-list { grid-template-columns: 1fr; } .daily-list-section { padding: 10px; } }

@@ -327,18 +327,32 @@ async fn day(State(s): State<App>, Path(ds): Path<String>, mut headers: HeaderMa
     for cell in &grid {
         body.push_str(cell);
     }
-    body.push_str("</div><div class='daily-mobile board' role='group' aria-label='Main goal and category daily progress'>");
-    let mut center =
-        vec!["<div class='board-cell empty-cell' aria-hidden='true'></div>".to_string(); 9];
-    center[4]=format!("<div class='board-cell goal-cell'><span class='cell-kicker'>MAIN GOAL</span><strong>{}</strong></div>",esc(&s.plan.main_goal));
+    body.push_str(
+        "</div><div class='daily-mobile daily-section-list' aria-label='Daily tasks by category'>",
+    );
+    body.push_str(&format!("<div class='daily-goal-banner'><span class='cell-kicker'>MAIN GOAL</span><strong>{}</strong></div>",esc(&s.plan.main_goal)));
     for section in &s.plan.sections {
-        let i = mobile_section_index(section.position);
         let (due, done) = section_due_counts(&s, &section.id, &ds);
-        let quota = quota_summary(&s, section, &ds);
-        center[i]=format!("<a class='board-cell category-cell' href='/days/{ds}/categories/{}' aria-label='{}: {} / {} due. Open category.'><strong>{}</strong><span>{} / {} due</span>{}</a>",enc(&section.id),esc(&section.category),done,due,esc(&section.category),done,due,if quota.is_empty(){String::new()}else{format!("<small>{}</small>",esc(&quota))});
-    }
-    for cell in center {
-        body.push_str(&cell);
+        body.push_str(&format!("<section class='daily-list-section'><h2><a href='/days/{ds}/categories/{}'>{}</a><span>{done} / {due} due</span></h2><div class='daily-task-list'>",enc(&section.id),esc(&section.category)));
+        for task in &section.tasks {
+            let done = rows.contains(&format!("{}|{}", task.id, ds));
+            let token = csrf_token(
+                &s,
+                headers
+                    .get(header::COOKIE)
+                    .and_then(|x| x.to_str().ok())
+                    .and_then(cookie_nonce),
+            );
+            body.push_str(&render_task_cell(
+                task,
+                &ds,
+                done,
+                &s,
+                &token,
+                &format!("/days/{ds}/tasks/{}", enc(&task.id)),
+            ));
+        }
+        body.push_str("</div></section>");
     }
     body.push_str("</div>");
     html_page(&format!("Daily goals · {ds}"), &body, headers)
@@ -691,47 +705,6 @@ fn due_counts(s: &App, day: &str) -> (usize, usize) {
         .map(|sec| section_due_counts(s, &sec.id, day).1)
         .sum();
     (total, done)
-}
-fn quota_summary(s: &App, section: &Section, day: &str) -> String {
-    let d = parse_date(day).unwrap();
-    section
-        .tasks
-        .iter()
-        .filter_map(|t| {
-            let (start, end, target, unit) = match t.frequency {
-                Frequency::OncePerYear => {
-                    (date(s.year, 1, 1), date(s.year, 12, 31), 1, "this year")
-                }
-                Frequency::OncePerMonth => (
-                    date(s.year, d.month(), 1),
-                    date(s.year, d.month(), month_days(s.year, d.month())),
-                    1,
-                    "this month",
-                ),
-                Frequency::TwicePerMonth => (
-                    date(s.year, d.month(), 1),
-                    date(s.year, d.month(), month_days(s.year, d.month())),
-                    2,
-                    "this month",
-                ),
-                Frequency::TimesPerMonth { count } => (
-                    date(s.year, d.month(), 1),
-                    date(s.year, d.month(), month_days(s.year, d.month())),
-                    count,
-                    "this month",
-                ),
-                Frequency::Daily => return None,
-            };
-            Some(format!(
-                "{}: {}/{} {}",
-                t.label,
-                completion_count(s, t, start, end),
-                target,
-                unit
-            ))
-        })
-        .collect::<Vec<_>>()
-        .join("; ")
 }
 fn date_controls(s: &App, day: &str) -> String {
     let d = parse_date(day).unwrap();
