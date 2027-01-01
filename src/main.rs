@@ -13,20 +13,22 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     env, fs,
     net::SocketAddr,
     sync::{
         atomic::{AtomicU64, Ordering},
-        Arc, Mutex,
+        mpsc::{self, SyncSender},
+        Arc, RwLock,
     },
-    time::Instant,
+    thread,
+    time::{Duration, Instant},
 };
 type HmacSha256 = Hmac<Sha256>;
 
 #[derive(Clone, Default)]
 struct RequestProfile {
-    db_ns: Arc<AtomicU64>,
+    state_ns: Arc<AtomicU64>,
     build_ns: Arc<AtomicU64>,
 }
 tokio::task_local! { static REQUEST_PROFILE: RequestProfile; }
@@ -44,16 +46,16 @@ fn build_timed<T>(f: impl FnOnce() -> T) -> T {
     add_profile_time(|p| &p.build_ns, start);
     result
 }
-struct DbTimer(Option<Instant>);
-impl DbTimer {
+struct StateTimer(Option<Instant>);
+impl StateTimer {
     fn start() -> Self {
         Self(REQUEST_PROFILE.try_with(|_| Instant::now()).ok())
     }
 }
-impl Drop for DbTimer {
+impl Drop for StateTimer {
     fn drop(&mut self) {
         if let Some(start) = self.0 {
-            add_profile_time(|p| &p.db_ns, start);
+            add_profile_time(|p| &p.state_ns, start);
         }
     }
 }
@@ -82,10 +84,10 @@ async fn profile_request(req: Request, next: Next) -> Response {
     let start = Instant::now();
     let response = REQUEST_PROFILE.scope(profile.clone(), next.run(req)).await;
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
-    let db = profile.db_ns.load(Ordering::Relaxed) as f64 / 1_000_000.0;
+    let state = profile.state_ns.load(Ordering::Relaxed) as f64 / 1_000_000.0;
     let build = profile.build_ns.load(Ordering::Relaxed) as f64 / 1_000_000.0;
-    let db_pct = if elapsed > 0.0 {
-        db / elapsed * 100.0
+    let state_pct = if elapsed > 0.0 {
+        state / elapsed * 100.0
     } else {
         0.0
     };
@@ -94,7 +96,7 @@ async fn profile_request(req: Request, next: Next) -> Response {
     } else {
         0.0
     };
-    eprintln!("PROFILE method={method} route={route} status={} handler_ms={elapsed:.3} db_ms={db:.3} db_pct={db_pct:.1} build_ms={build:.3} build_pct={build_pct:.1}", response.status().as_u16());
+    eprintln!("PROFILE method={method} route={route} status={} handler_ms={elapsed:.3} state_ms={state:.3} state_pct={state_pct:.1} build_ms={build:.3} build_pct={build_pct:.1}", response.status().as_u16());
     response
 }
 
@@ -136,7 +138,8 @@ enum Frequency {
 #[derive(Clone)]
 struct App {
     plan: Plan,
-    db: Arc<Mutex<Connection>>,
+    completions: Arc<RwLock<CompletionState>>,
+    persist_tx: SyncSender<()>,
     year: i32,
     secret: Arc<Vec<u8>>,
     timezone: chrono_tz::Tz,
@@ -210,13 +213,17 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     db.pragma_update(None, "journal_mode", "WAL")?;
     db.pragma_update(None, "foreign_keys", "ON")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS completions(task_id TEXT NOT NULL, completed_on TEXT NOT NULL, PRIMARY KEY(task_id,completed_on)); CREATE INDEX IF NOT EXISTS completions_date_idx ON completions(completed_on);")?;
+    let completions = load_completions(&db)?;
+    let completions = Arc::new(RwLock::new(completions));
+    let persist_tx = start_persistence_worker(db, Arc::clone(&completions))?;
     let timezone = env::var("TZ").unwrap_or_else(|_| "UTC".into());
     let tz: chrono_tz::Tz = timezone
         .parse()
         .map_err(|_| "TZ must name a valid IANA timezone")?;
     let state = App {
         plan,
-        db: Arc::new(Mutex::new(db)),
+        completions,
+        persist_tx,
         year,
         secret: Arc::new(rand_secret()),
         timezone: tz,
@@ -262,6 +269,150 @@ async fn shutdown_signal() {
         let _ = tokio::signal::ctrl_c().await;
     }
 }
+#[derive(Default)]
+struct CompletionState {
+    by_task: HashMap<String, BTreeSet<String>>,
+    by_date: BTreeMap<String, HashSet<String>>,
+    last_mutation: Option<Instant>,
+}
+
+impl CompletionState {
+    fn insert(&mut self, task_id: String, completed_on: String) {
+        self.by_task
+            .entry(task_id.clone())
+            .or_default()
+            .insert(completed_on.clone());
+        self.by_date
+            .entry(completed_on)
+            .or_default()
+            .insert(task_id);
+    }
+
+    fn remove(&mut self, task_id: &str, completed_on: &str) {
+        if let Some(days) = self.by_task.get_mut(task_id) {
+            days.remove(completed_on);
+            if days.is_empty() {
+                self.by_task.remove(task_id);
+            }
+        }
+        if let Some(tasks) = self.by_date.get_mut(completed_on) {
+            tasks.remove(task_id);
+            if tasks.is_empty() {
+                self.by_date.remove(completed_on);
+            }
+        }
+    }
+
+    fn count(&self, task_id: &str, start: &str, end: &str) -> usize {
+        self.by_task
+            .get(task_id)
+            .map(|days| days.range(start.to_owned()..=end.to_owned()).count())
+            .unwrap_or(0)
+    }
+
+    fn first(&self, task_id: &str, start: &str, end: &str) -> Option<&str> {
+        self.by_task
+            .get(task_id)?
+            .range(start.to_owned()..=end.to_owned())
+            .next()
+            .map(String::as_str)
+    }
+
+    fn last(&self, task_id: &str, start: &str, end: &str) -> Option<&str> {
+        self.by_task
+            .get(task_id)?
+            .range(start.to_owned()..=end.to_owned())
+            .next_back()
+            .map(String::as_str)
+    }
+
+    fn day(&self, day: &str) -> impl Iterator<Item = &str> {
+        self.by_date
+            .get(day)
+            .into_iter()
+            .flat_map(|tasks| tasks.iter().map(String::as_str))
+    }
+
+    fn rows_between(&self, start: &str, end: &str) -> Vec<(String, String)> {
+        self.by_date
+            .range(start.to_owned()..=end.to_owned())
+            .flat_map(|(day, tasks)| tasks.iter().map(move |task| (task.clone(), day.clone())))
+            .collect()
+    }
+
+    fn rows(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.by_task
+            .iter()
+            .flat_map(|(task, days)| days.iter().map(move |day| (task.as_str(), day.as_str())))
+    }
+
+    fn mark_mutated(&mut self) {
+        self.last_mutation = Some(Instant::now());
+    }
+}
+
+fn load_completions(db: &Connection) -> rusqlite::Result<CompletionState> {
+    let mut stmt = db.prepare("SELECT task_id, completed_on FROM completions")?;
+    let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    let mut completions = CompletionState::default();
+    for row in rows {
+        let (task_id, completed_on) = row?;
+        completions.insert(task_id, completed_on);
+    }
+    Ok(completions)
+}
+
+fn start_persistence_worker(
+    mut db: Connection,
+    completions: Arc<RwLock<CompletionState>>,
+) -> std::io::Result<SyncSender<()>> {
+    let (tx, rx) = mpsc::sync_channel(1);
+    thread::Builder::new()
+        .name("completion-persistence".into())
+        .spawn(move || loop {
+            match rx.recv_timeout(Duration::from_secs(2)) {
+                Ok(()) => continue,
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    let snapshot: Vec<_> = {
+                        let state = completions.read().unwrap();
+                        let Some(last_mutation) = state.last_mutation else {
+                            continue;
+                        };
+                        if last_mutation.elapsed() < Duration::from_secs(2) {
+                            continue;
+                        }
+                        state
+                            .rows()
+                            .map(|(task, day)| (task.to_owned(), day.to_owned()))
+                            .collect()
+                    };
+                    if let Err(err) = write_completions(&mut db, &snapshot) {
+                        eprintln!("Failed to persist completion snapshot: {err}");
+                    }
+                }
+                // Process exit intentionally does not force a final write.
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            }
+        })?;
+    Ok(tx)
+}
+
+fn write_completions(
+    db: &mut Connection,
+    completions: &[(String, String)],
+) -> rusqlite::Result<()> {
+    let tx = db.transaction()?;
+    tx.execute("DELETE FROM completions", [])?;
+    {
+        let mut insert =
+            tx.prepare("INSERT INTO completions(task_id, completed_on) VALUES (?, ?)")?;
+        for (task_id, completed_on) in completions {
+            insert.execute(params![task_id, completed_on])?;
+        }
+    }
+    tx.commit()
+}
+
 fn validate_plan(p: &Plan, year: i32) -> Result<(), String> {
     if p.schema_version != 1
         || p.tracking_year != year
@@ -602,19 +753,16 @@ async fn week(State(s): State<App>, Path(start): Path<String>, headers: HeaderMa
         "<span class='round-link disabled' aria-disabled='true'>Next week →</span>".into()
     };
     let weekly_counts = {
-        let _db_timer = DbTimer::start();
-        let db = s.db.lock().unwrap();
+        let _state_timer = StateTimer::start();
+        let completions = s.completions.read().unwrap();
+        let week_start = d.to_string();
+        let week_end = end.to_string();
         s.plan
             .sections
             .iter()
             .map(|sec| {
                 let t = sec.tasks.iter().find(|t| t.cell == 0).unwrap();
-                db.query_row(
-                    "SELECT count(*) FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ?",
-                    params![t.id, d.to_string(), end.to_string()],
-                    |r| r.get::<_, i64>(0),
-                )
-                .unwrap_or(0)
+                completions.count(&t.id, &week_start, &week_end) as i64
             })
             .collect::<Vec<_>>()
     };
@@ -634,20 +782,11 @@ async fn api_plan(State(s): State<App>) -> Json<Plan> {
     Json(s.plan)
 }
 async fn api_completions(State(s): State<App>) -> Json<Vec<(String, String)>> {
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
-    let mut stmt=db.prepare("SELECT task_id,completed_on FROM completions WHERE completed_on BETWEEN ? AND ? ORDER BY completed_on,task_id").unwrap();
-    let rows = stmt
-        .query_map(
-            params![
-                date(s.year, 1, 1).to_string(),
-                date(s.year, 12, 31).to_string()
-            ],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .unwrap()
-        .filter_map(Result::ok)
-        .collect();
+    let _state_timer = StateTimer::start();
+    let start = date(s.year, 1, 1).to_string();
+    let end = date(s.year, 12, 31).to_string();
+    let mut rows = s.completions.read().unwrap().rows_between(&start, &end);
+    rows.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
     Json(rows)
 }
 async fn mutate(
@@ -683,19 +822,16 @@ async fn mutate(
     if s.year < s.today().year() {
         return error(StatusCode::FORBIDDEN, "This tracking year is read-only.");
     }
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
+    let _state_timer = StateTimer::start();
+    let mut completions = s.completions.write().unwrap();
     if m.action == "complete" {
-        let _ = db.execute(
-            "INSERT OR IGNORE INTO completions VALUES (?,?)",
-            params![task.id, ds],
-        );
+        completions.insert(task.id.clone(), ds.clone());
     } else {
-        let _ = db.execute(
-            "DELETE FROM completions WHERE task_id=? AND completed_on=?",
-            params![task.id, ds],
-        );
+        completions.remove(&task.id, &ds);
     }
+    completions.mark_mutated();
+    drop(completions);
+    let _ = s.persist_tx.try_send(());
     let _ = d;
     Redirect::to(&format!("/days/{ds}")).into_response()
 }
@@ -729,31 +865,25 @@ async fn mutate_category(
     if s.year < s.today().year() {
         return error(StatusCode::FORBIDDEN, "This tracking year is read-only.");
     }
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
+    let _state_timer = StateTimer::start();
+    let mut completions = s.completions.write().unwrap();
     if m.action == "complete" {
-        let _ = db.execute(
-            "INSERT OR IGNORE INTO completions VALUES (?,?)",
-            params![task.id, ds],
-        );
+        completions.insert(task.id.clone(), ds.clone());
     } else {
-        let _ = db.execute(
-            "DELETE FROM completions WHERE task_id=? AND completed_on=?",
-            params![task.id, ds],
-        );
+        completions.remove(&task.id, &ds);
     }
+    completions.mark_mutated();
+    drop(completions);
+    let _ = s.persist_tx.try_send(());
     let _ = d;
     Redirect::to(&format!("/days/{ds}/categories/{}", enc(&section_id))).into_response()
 }
 fn read_for_day(s: &App, d: &str) -> HashSet<String> {
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
-    let mut stmt = db
-        .prepare("SELECT task_id FROM completions WHERE completed_on=?")
-        .unwrap();
-    stmt.query_map([d], |r| r.get::<_, String>(0))
+    let _state_timer = StateTimer::start();
+    s.completions
+        .read()
         .unwrap()
-        .filter_map(Result::ok)
+        .day(d)
         .map(|id| format!("{id}|{d}"))
         .collect()
 }
@@ -764,14 +894,10 @@ fn mobile_section_index(position: u8) -> usize {
     row_order().iter().position(|x| *x == position).unwrap()
 }
 fn completion_count(s: &App, task: &Task, start: NaiveDate, end: NaiveDate) -> i64 {
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
-    db.query_row(
-        "SELECT count(*) FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ?",
-        params![task.id, start.to_string(), end.to_string()],
-        |r| r.get(0),
-    )
-    .unwrap_or(0)
+    let _state_timer = StateTimer::start();
+    let start = start.to_string();
+    let end = end.to_string();
+    s.completions.read().unwrap().count(&task.id, &start, &end) as i64
 }
 fn section_due_counts(s: &App, section_id: &str, day: &str) -> (usize, usize) {
     let Some(section) = s.plan.sections.iter().find(|x| x.id == section_id) else {
@@ -900,7 +1026,7 @@ fn year_task_cell(s: &App, task: &Task) -> String {
             let text = if count > 0 {
                 format!(
                     "Complete {}",
-                    date_from_db(s, task, year_start, year_end)
+                    first_completion_date(s, task, year_start, year_end)
                         .unwrap()
                         .format("%b %-d")
                 )
@@ -950,36 +1076,49 @@ fn year_task_cell(s: &App, task: &Task) -> String {
         .collect::<String>();
     format!("<a class='board-cell task-cell state-summary' href='{url}' aria-label='{}: {}, {}. View annual details.'><strong>{}</strong><span class='status'>{summary}</span><small>{detail}</small><div class='month-strip' aria-label='Monthly progress'>{strip}</div></a>",esc(&task.label),esc(&summary),esc(&detail),esc(&task.label))
 }
-fn date_from_db(s: &App, task: &Task, start: NaiveDate, end: NaiveDate) -> Option<NaiveDate> {
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
-    db.query_row("SELECT completed_on FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ? ORDER BY completed_on LIMIT 1",params![task.id,start.to_string(),end.to_string()],|r|r.get::<_,String>(0)).ok().and_then(|x|parse_date(&x))
+fn first_completion_date(
+    s: &App,
+    task: &Task,
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Option<NaiveDate> {
+    let _state_timer = StateTimer::start();
+    let start = start.to_string();
+    let end = end.to_string();
+    s.completions
+        .read()
+        .unwrap()
+        .first(&task.id, &start, &end)
+        .and_then(parse_date)
 }
-fn last_date_from_db(s: &App, task: &Task, start: NaiveDate, end: NaiveDate) -> Option<NaiveDate> {
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
-    db.query_row("SELECT completed_on FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ? ORDER BY completed_on DESC LIMIT 1",params![task.id,start.to_string(),end.to_string()],|r|r.get::<_,String>(0)).ok().and_then(|x|parse_date(&x))
+fn last_completion_date(
+    s: &App,
+    task: &Task,
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Option<NaiveDate> {
+    let _state_timer = StateTimer::start();
+    let start = start.to_string();
+    let end = end.to_string();
+    s.completions
+        .read()
+        .unwrap()
+        .last(&task.id, &start, &end)
+        .and_then(parse_date)
 }
 fn task_completion_dates(s: &App, task: &Task) -> HashSet<NaiveDate> {
-    let _db_timer = DbTimer::start();
-    let db = s.db.lock().unwrap();
-    let mut stmt = db
-        .prepare(
-            "SELECT completed_on FROM completions WHERE task_id=? AND completed_on BETWEEN ? AND ?",
-        )
-        .unwrap();
-    stmt.query_map(
-        params![
-            task.id,
-            date(s.year, 1, 1).to_string(),
-            date(s.year, 12, 31).to_string()
-        ],
-        |row| row.get::<_, String>(0),
-    )
-    .unwrap()
-    .filter_map(Result::ok)
-    .filter_map(|x| parse_date(&x))
-    .collect()
+    let _state_timer = StateTimer::start();
+    let start = date(s.year, 1, 1).to_string();
+    let end = date(s.year, 12, 31).to_string();
+    s.completions
+        .read()
+        .unwrap()
+        .by_task
+        .get(&task.id)
+        .into_iter()
+        .flat_map(|days| days.range(start.clone()..=end.clone()))
+        .filter_map(|day| parse_date(day))
+        .collect()
 }
 fn render_year_board(s: &App, section: &Section, mode: &str, label: &str) -> String {
     let mut cells =
@@ -1149,8 +1288,8 @@ fn render_task_calendar(s: &App, task: &Task, month: u32) -> String {
 fn render_task_year(s: &App, section: &Section, task: &Task) -> String {
     let start = date(s.year, 1, 1);
     let end = date(s.year, 12, 31);
-    let first = date_from_db(s, task, start, end);
-    let last = last_date_from_db(s, task, start, end);
+    let first = first_completion_date(s, task, start, end);
+    let last = last_completion_date(s, task, start, end);
     let scheduled = matches!(task.frequency, Frequency::Daily);
     let annual = matches!(task.frequency, Frequency::OncePerYear);
     let history = completion_count(s, task, start, end);

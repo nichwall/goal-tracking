@@ -1,6 +1,6 @@
 # Goal Tracker
 
-A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup, while completion history is kept in SQLite.
+A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup. Completion history is loaded from SQLite at startup and served from memory; SQLite snapshots are written by a background worker after two seconds without completion actions.
 
 ## Run locally
 
@@ -49,7 +49,7 @@ python3 scripts/profile_rust_api.py --year 2027 --iterations 30 \
 
 Write mode profiles both completion endpoints by pairing each `complete` request with a `clear` request for the same task and date. Those writes run serially even if read-only requests use concurrency. The script attempts cleanup if a clear request fails; use a disposable database for this profile.
 
-With `PROFILE_TIMINGS=1`, the server writes one `PROFILE` line per request to stderr, including `handler_ms`, accumulated `db_ms` and `build_ms`, plus each phase's percentage of handler time. Database timing includes SQLite mutex wait and query time. Build timing covers daily, category-day, weekly, year, category-year, and task-year response work; those spans include database calls made while building the response, so `db_ms` and `build_ms` overlap and their percentages should not be added. `handler_ms` ends when the server has constructed the response; client latency also includes network and response-body transfer. Profiling output is disabled by default.
+With `PROFILE_TIMINGS=1`, the server writes one `PROFILE` line per request to stderr, including `handler_ms`, accumulated `state_ms` and `build_ms`, plus each phase's percentage of handler time. State timing measures in-memory completion access. Build timing covers daily, category-day, weekly, year, category-year, and task-year response work; those spans include state access made while building the response, so `state_ms` and `build_ms` overlap and their percentages should not be added. `handler_ms` ends when the server has constructed the response; client latency also includes network and response-body transfer. Profiling output is disabled by default.
 
 ## Docker
 
@@ -61,7 +61,7 @@ docker compose up -d --build
 
 Open <http://localhost:3000>. [compose.yaml](compose.yaml) uses the included 2027 example plan and the `America/Phoenix` timezone. To use your own plan, change the bind mount's `source` and set `TRACKING_YEAR` to match its year. For a different tracking year, use a separate named data volume as well.
 
-Completion history persists in the `goal-data-2027` named volume. Use `docker compose down` to stop and remove the container while retaining history. `docker compose down -v` also deletes that history. After changing the mounted plan, run `docker compose restart` to load it. The image health check probes `/healthz`.
+Completion history persists in the `goal-data-2027` named volume. Completion changes are saved to SQLite two seconds after the last completion action. The server does not force a final save on shutdown, so a process exit within that two-second window can lose the latest changes. Use `docker compose down` to stop and remove the container while retaining saved history. `docker compose down -v` also deletes that history. After changing the mounted plan, run `docker compose restart` to load it. The image health check probes `/healthz`.
 
 Build the image and run it with one read-only plan file mount and one persistent writable database volume. A new empty named volume inherits the image directory's ownership; host bind mounts must be writable by the image's non-root UID/GID (`10001`).
 
