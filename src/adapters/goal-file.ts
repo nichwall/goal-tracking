@@ -4,6 +4,7 @@ import { GoalFileConfig, GoalFileError, GoalFileDiagnostic, GoalPlan, Section, S
 const GOAL_FILE = "/run/config/goals.json" as const;
 const MAX_DIAGNOSTICS = 50;
 const positions = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+const cellPositions = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -65,7 +66,7 @@ export function parseGoalPlan(input: unknown, trackingYear: number): GoalPlan {
   else if (!Array.isArray(rawSections)) add("/sections", "sections.array", "must be an array");
   else if (rawSections.length !== 8) add("/sections", "sections.count", "must contain exactly eight sections");
 
-  const sectionRows: Array<{ raw: Record<string, unknown>; path: string; id?: string; position?: SectionPosition; category?: string; goal?: string; tasks: Task[] }> = [];
+  const sectionRows: Array<{ raw: Record<string, unknown>; path: string; id?: string; position?: SectionPosition; category?: string; tasks: Task[] }> = [];
   const sectionIds = new Map<string, string>();
   const sectionPositions = new Map<number, string>();
   const taskIds = new Map<string, string>();
@@ -92,13 +93,12 @@ export function parseGoalPlan(input: unknown, trackingYear: number): GoalPlan {
         else sectionIds.set(id, path);
       }
       const category = requiredString(raw, "category", path);
-      const goal = requiredString(raw, "goal", path);
       const rawTasks = raw.tasks;
       const tasks: Task[] = [];
       if (rawTasks === undefined) add(`${path}/tasks`, "field.required", "is required");
       else if (!Array.isArray(rawTasks)) add(`${path}/tasks`, "tasks.array", "must be an array");
       else {
-        if (rawTasks.length > 8) add(`${path}/tasks`, "tasks.count", "must contain no more than eight tasks");
+        if (rawTasks.length < 1 || rawTasks.length > 9) add(`${path}/tasks`, "tasks.count", "must contain one through nine tasks");
         const cells = new Map<number, string>();
         rawTasks.forEach((rawTask, taskIndex) => {
           const taskPath = `${path}/tasks/${taskIndex}`;
@@ -106,11 +106,11 @@ export function parseGoalPlan(input: unknown, trackingYear: number): GoalPlan {
           const taskId = requiredString(rawTask, "id", taskPath);
           const label = requiredString(rawTask, "label", taskPath);
           const cellNumber = requiredInteger(rawTask, "cell", taskPath);
-          let cell: SectionPosition | undefined;
+          let cell: Task["cell"] | undefined;
           if (cellNumber !== undefined) {
-            if (!positions.includes(cellNumber as SectionPosition)) add(`${taskPath}/cell`, "task.cell.range", "must be an integer from 1 through 8");
+            if (!cellPositions.includes(cellNumber as Task["cell"])) add(`${taskPath}/cell`, "task.cell.range", "must be an integer from 0 through 8");
             else {
-              cell = cellNumber as SectionPosition;
+              cell = cellNumber as Task["cell"];
               const first = cells.get(cell);
               if (first) add(`${taskPath}/cell`, "task.cell.duplicate", `duplicates ${first}`);
               else cells.set(cell, taskPath);
@@ -144,8 +144,9 @@ export function parseGoalPlan(input: unknown, trackingYear: number): GoalPlan {
             tasks.push(Object.freeze({ id: taskId, label, cell, frequency }));
           }
         });
+        if (!cells.has(0)) add(`${path}/tasks`, "tasks.mainTask.required", "must include a task at cell 0");
       }
-      sectionRows.push({ raw, path, id, position, category, goal, tasks });
+      sectionRows.push({ raw, path, id, position, category, tasks });
     });
   }
   if (sectionPositions.size < 8 && Array.isArray(rawSections) && rawSections.length === 8) {
@@ -153,7 +154,7 @@ export function parseGoalPlan(input: unknown, trackingYear: number): GoalPlan {
   }
   if (diagnostics.length) throw new GoalFileError("SCHEMA_INVALID", "Goal file validation failed.", diagnostics);
   const sections: Section[] = sectionRows.map((row) => Object.freeze({
-    id: row.id!, position: row.position!, category: row.category!, goal: row.goal!, tasks: Object.freeze(row.tasks),
+    id: row.id!, position: row.position!, category: row.category!, tasks: Object.freeze(row.tasks),
   })).sort((a, b) => a.position - b.position);
   const byPosition = {} as Record<SectionPosition, Section>;
   const byId = new Map<string, Section>();

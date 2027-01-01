@@ -31,7 +31,6 @@ type Section = Readonly<{
   id: string;
   position: SectionPosition;
   category: string;
-  goal: string;
   tasks: readonly Task[];
 }>;
 
@@ -63,7 +62,7 @@ class GoalFileError extends Error {
 function loadGoalPlan(config: GoalFileConfig): GoalPlan;
 ```
 
-`SectionPosition` is the integer union `1 | 2 | 3 | 4 | 5 | 6 | 7 | 8`; `CellPosition` is the same union. The loader's input is explicit so startup can provide the fixed path and year without coupling schema logic to global state. File IO remains inside this loader to keep startup validation as one supported operation. The parsed document itself is not exported as `unknown` to application consumers.
+`SectionPosition` is the integer union `1 | 2 | 3 | 4 | 5 | 6 | 7 | 8`; `CellPosition` is `0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8`. The loader's input is explicit so startup can provide the fixed path and year without coupling schema logic to global state. File IO remains inside this loader to keep startup validation as one supported operation. The parsed document itself is not exported as `unknown` to application consumers.
 
 The `Map` indexes are exposed as read-only by API contract and must not be mutated by application code. Since TypeScript's `ReadonlyMap` alone does not freeze a runtime `Map`, the implementation should either keep mutable maps private behind lookup methods or wrap/copy them so consumers cannot mutate the plan. `sections` and task arrays preserve deterministic order: section position ascending; tasks in source order. Index construction must point to the same frozen section/task objects found in those arrays.
 
@@ -92,9 +91,9 @@ Validation rules:
 | `trackingYear` | JSON integer exactly equal to configured `TRACKING_YEAR`. A safe supported range still needs to be defined. |
 | `mainGoal` | Required string and non-empty text. (Whitespace-only handling/preservation is not specified.) |
 | `sections` | Array of exactly eight plain objects; no nulls or sparse-like invalid entries. |
-| section | Required fields `id`, `position`, `category`, `goal`, `tasks`; string ID, category and goal with non-empty category and goal; integer position 1–8; unique section ID and position. (Recommended policy: reject unknown keys.) |
-| `tasks` | Array with zero through eight plain objects. |
-| task | Required fields `id`, `label`, `cell`, `frequency`; globally unique string ID; non-empty string label; integer cell 1–8; unique cell within its section. (Recommended policy: reject unknown keys.) |
+| section | Required fields `id`, `position`, `category`, `tasks`; string ID and non-empty category; integer position 1–8; unique section ID and position. (Recommended policy: reject unknown keys.) |
+| `tasks` | Array with one through nine plain objects, including exactly one task at cell `0`. |
+| task | Required fields `id`, `label`, `cell`, `frequency`; globally unique string ID; non-empty string label; integer cell 0–8; unique cell within its section. (Recommended policy: reject unknown keys.) |
 | `frequency` | Plain object with a known `type`. `timesPerMonth.count` is a positive integer. (Recommended policy: reject unknown properties and require the variant's exact property set.) |
 
 “Non-empty” must follow the product contract's meaning; DESIGN.md does not define whitespace treatment. One proposed interpretation is at least one non-whitespace character while preserving the original text for rendering. IDs are stable globally unique strings and are not silently lowercased or normalized. A bounded identifier format (for example ASCII letters, digits, hyphen, and underscore, with leading alphanumeric and maximum length 100) would prevent pathological IDs and route ambiguity, but DESIGN.md does not require it. Confirm this parser-level policy before implementation. If arbitrary strings are retained, route handlers must encode IDs consistently.
@@ -114,7 +113,7 @@ The final plan has eight sections in ascending `position`, while `sectionsByPosi
 Grid mapping is literal and shared across views:
 
 - Center region: section `position` 1–8 appears in the corresponding surrounding cell; the main goal is position 0.
-- Outer region for a section: its category goal is cell 0; each task occupies its declared cell 1–8; omitted cells remain empty.
+- Outer region for a section: every cell is a task cell; the required main task occupies cell 0 and optional tasks occupy their declared cells 1–8. The category label is not repeated in the outer region; omitted optional task cells remain empty.
 - Never infer a task cell from task order or compact empty positions.
 
 Use one small pure helper in the view-model layer to map a section/task into the 3×3 region, rather than duplicating positional arithmetic in templates. The parser can expose the indexed data but should not produce HTML-specific cell markup.

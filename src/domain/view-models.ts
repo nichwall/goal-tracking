@@ -21,6 +21,8 @@ const dailyUrl = (date: string, sectionId?: string): string => "/days/" + date +
 const frequencyLabel = (f: Frequency): string => f.type === "daily" ? "Every day" : f.type === "timesPerMonth" ? f.count + " times per month" : f.type === "oncePerYear" ? "Once per year" : f.type === "oncePerMonth" ? "Once per month" : "Twice per month";
 const yearStart = (year: number): string => String(year).padStart(4, "0") + "-01-01";
 const yearEnd = (year: number): string => String(year).padStart(4, "0") + "-12-31";
+const sundayOfWeek = (date: string): string => addDays(date, -((dateOrdinal(date) + 4) % 7));
+const weekUrl = (date: string): string => "/week/" + sundayOfWeek(date);
 const yearIsReadOnly = (plan: GoalPlan, today: string): boolean => plan.trackingYear < Number(today.slice(0, 4));
 const dailyHeader = (input: DailyInput) => ({ year: input.plan.trackingYear, date: input.date, displayDate: formatDate(input.date), today: input.today, minDate: yearStart(input.plan.trackingYear), maxDate: yearEnd(input.plan.trackingYear) });
 
@@ -76,7 +78,7 @@ function counts(section: Section, date: string, input: DailyInput) {
   return { due: dueTasks.length, done: dueTasks.filter(t => isCompleted(input.completed, t.id, date)).length };
 }
 function sectionBoard(section: Section, input: DailyInput, categoryContext = true): AnyCell[] {
-  const map = new Map<number, AnyCell>([[0, { kind: "goal", label: section.goal }]]);
+  const map = new Map<number, AnyCell>();
   section.tasks.forEach(t => {
     const cell = dailyTask(t, input, categoryContext ? section.id : undefined);
     map.set(t.cell, cell);
@@ -112,18 +114,18 @@ export function buildDailyPage(input: DailyInput) {
     sections: sectionCards.map(({ section: _section, ...rest }) => rest), quotas: plan.sections.flatMap(s => quotaRows(s, date, input).map(q => ({ ...q, category: s.category }))),
     dueCount: dueTasks.length, doneCount: dueTasks.filter(t => isCompleted(completed, t.id, date)).length,
     ...previousNext(date, plan.trackingYear), todayUrl: today.startsWith(String(plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + today : null,
-    dateInput: date, dateFormUrl: "/days", dateHeading: formatDate(date), dailyUrl: "/days/" + date, yearUrl: "/year", readOnly: ro };
+    dateInput: date, dateFormUrl: "/days", dateHeading: formatDate(date), dailyUrl: "/days/" + date, weeklyUrl: weekUrl(date), yearUrl: "/year", readOnly: ro };
 }
 export function buildDailyCategoryPage(input: DailyInput & { sectionId: string }) {
   const section = input.plan.sectionsById.get(input.sectionId);
   if (!section) throw new Error("Unknown section");
   const c = counts(section, input.date, input);
-  return { ...dailyHeader(input), mainGoal: input.plan.mainGoal, category: section.category, sectionId: section.id, goal: section.goal,
+  return { ...dailyHeader(input), mainGoal: input.plan.mainGoal, category: section.category, sectionId: section.id,
     cells: sectionBoard(section, input), dueCount: c.due, doneCount: c.done, quotas: quotaRows(section, input.date, input),
     backUrl: "/days/" + input.date, dailyUrl: "/days/" + input.date, yearUrl: "/year", todayUrl: input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + input.today : null,
     minDate: yearStart(input.plan.trackingYear), maxDate: yearEnd(input.plan.trackingYear),
     ...previousNext(input.date, input.plan.trackingYear), dateInput: input.date, dateFormUrl: "/days",
-    readOnly: !!input.readOnly || yearIsReadOnly(input.plan, input.today) };
+    weeklyUrl: weekUrl(input.date), readOnly: !!input.readOnly || yearIsReadOnly(input.plan, input.today) };
 }
 
 function yearTask(task: Task, input: Input): YearTaskCell {
@@ -153,7 +155,7 @@ function yearTask(task: Task, input: Input): YearTaskCell {
   return { kind: "task", id: task.id, label: task.label, summary: completedMonths + " / 12 months", detail: months.filter(m => m.state === "met").length + " / 12 months met", detailUrl, months };
 }
 function yearSectionBoard(section: Section, input: Input): AnyCell[] {
-  const map = new Map<number, AnyCell>([[0, { kind: "goal", label: section.goal }]]);
+  const map = new Map<number, AnyCell>();
   section.tasks.forEach(t => map.set(t.cell, yearTask(t, input)));
   return asBoard(map);
 }
@@ -178,13 +180,41 @@ export function buildYearSummaryPage(input: Input) {
     cells.forEach((cell, i) => { desktop[(br + Math.floor(i / 3)) * 9 + bc + i % 3] = cell; });
   });
   return { year: input.plan.trackingYear, today: input.today, mainGoal: input.plan.mainGoal, cells: asBoard(center), desktopCells: desktop,
-    yearUrl: "/year", dailyUrl: input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + input.today : "/days/" + yearStart(input.plan.trackingYear) };
+    yearUrl: "/year", weeklyUrl: weekUrl(input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? input.today : yearStart(input.plan.trackingYear)), dailyUrl: input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + input.today : "/days/" + yearStart(input.plan.trackingYear) };
 }
 export function buildYearCategoryPage(input: Input & { sectionId: string }) {
   const section = input.plan.sectionsById.get(input.sectionId);
   if (!section) throw new Error("Unknown section");
-  return { year: input.plan.trackingYear, today: input.today, category: section.category, goal: section.goal, sectionId: section.id, cells: yearSectionBoard(section, input), summary: categorySummary(section, input), backUrl: "/year", yearUrl: "/year", dailyUrl: input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? "/days/" + input.today : "/days/" + yearStart(input.plan.trackingYear) };
+  const currentDate = input.today.startsWith(String(input.plan.trackingYear).padStart(4, "0") + "-") ? input.today : yearStart(input.plan.trackingYear);
+  return { year: input.plan.trackingYear, today: input.today, category: section.category, sectionId: section.id, cells: yearSectionBoard(section, input), summary: categorySummary(section, input), backUrl: "/year", yearUrl: "/year", weeklyUrl: weekUrl(currentDate), dailyUrl: "/days/" + currentDate };
 }
+
+export function buildWeeklySummaryPage(input: Input & { weekStart: string }) {
+  const start = input.weekStart;
+  const end = addDays(start, 6);
+  const first = yearStart(input.plan.trackingYear), last = yearEnd(input.plan.trackingYear);
+  const intersectsYear = start <= last && end >= first;
+  if (!intersectsYear || sundayOfWeek(start) !== start) throw new Error("Invalid week start");
+  const dates = Array.from({ length: 7 }, (_, offset) => addDays(start, offset));
+  const weekOptions: Array<{ value: string; label: string }> = [];
+  for (let optionStart = sundayOfWeek(first); optionStart <= last; optionStart = addDays(optionStart, 7)) {
+    const optionEnd = addDays(optionStart, 6);
+    weekOptions.push({ value: optionStart, label: `${formatDate(optionStart, { month: "short", day: "numeric" })} – ${formatDate(optionEnd, { month: "short", day: "numeric" })}` });
+  }
+  const rows = input.plan.sections.map(section => {
+    const task = section.tasks.find(candidate => candidate.cell === 0)!;
+    const count = dates.filter(date => date >= first && date <= last && isCompleted(input.completed, task.id, date)).length;
+    return { id: task.id, label: task.label, category: section.category, count };
+  });
+  const prevStart = addDays(start, -7), nextStart = addDays(start, 7);
+  return { year: input.plan.trackingYear, weekStart: start, weekEnd: end, weekOptions,
+    heading: `${formatDate(start, { month: "short", day: "numeric" })} – ${formatDate(end, { month: "short", day: "numeric", year: "numeric" })}`,
+    rows, previousUrl: prevStart <= last && addDays(prevStart, 6) >= first ? "/week/" + prevStart : null,
+    nextUrl: nextStart <= last && addDays(nextStart, 6) >= first ? "/week/" + nextStart : null,
+    dailyUrl: input.today >= first && input.today <= last ? "/days/" + input.today : "/days/" + first,
+    weeklyUrl: "/week/" + start, yearUrl: "/year" };
+}
+
 export function buildTaskYearPage(input: Input & { taskId: string }) {
   const found = input.plan.tasksById.get(input.taskId);
   if (!found) throw new Error("Unknown task");
@@ -229,6 +259,7 @@ export function buildTaskYearPage(input: Input & { taskId: string }) {
   const done = scheduled ? detail.done : detail.kind === 'annual' ? Math.min(history.length, 1) : detail.months.filter((month: { state: string }) => month.state === 'Met').length;
   const total = scheduled ? detail.due : detail.kind === 'annual' ? 1 : 12;
   const missed = scheduled ? detail.months.reduce((sum: number, month: { missed: number }) => sum + month.missed, 0) : detail.kind === 'annual' ? detail.state === 'Missed' ? 1 : 0 : detail.months.filter((month: { state: string }) => month.state === 'Missed').length;
-  return { year, label: task.label, category: found.section.category, goal: found.section.goal, frequency, backUrl: "/year", detail,
+  const currentDate = input.today.startsWith(String(year).padStart(4, "0") + "-") ? input.today : yearStart(year);
+  return { year, label: task.label, category: found.section.category, frequency, backUrl: "/year", weeklyUrl: weekUrl(currentDate), dailyUrl: "/days/" + currentDate, detail,
     summary: { done, total, percent: Math.min(100, Math.round(done * 100 / Math.max(1, total))), missed, missedUnit: scheduled ? 'occurrences' : detail.kind === 'monthly' ? 'months' : 'years', lastCompletion: history.length ? formatDate(history.at(-1)!, { month: 'short', day: 'numeric' }) : 'None yet' } };
 }
