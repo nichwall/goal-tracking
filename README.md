@@ -15,7 +15,7 @@ TRACKING_YEAR=2027 TZ=America/Phoenix \
 
 `cargo run` uses the incremental development profile. `GOAL_FILE` and `DATABASE_PATH` are optional; without them, the server uses `/run/config/goals.json` and `/var/lib/goal-tracker/goals.sqlite`, as it does in the container.
 
-The service is implemented in Rust and serves server-rendered HTML plus JSON endpoints. The runtime container contains the Rust executable and timezone data; Node and npm are not present.
+The service is implemented in Rust and serves server-rendered HTML plus JSON endpoints. The runtime container contains the Rust executable and timezone data.
 
 ## Rust API profiling
 
