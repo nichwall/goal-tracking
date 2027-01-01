@@ -7,7 +7,9 @@ RUN RUSTFLAGS="-C strip=symbols" cargo build --release --locked
 
 FROM alpine:3.22 AS runtime
 ENV TZ=UTC
-RUN mkdir -p /run/config /var/lib/goal-tracker \
+RUN apk add --no-cache --upgrade busybox busybox-binsh \
+    && apk del --no-network apk-tools \
+    && mkdir -p /run/config /var/lib/goal-tracker \
     && chown -R 10001:10001 /var/lib/goal-tracker
 COPY --from=build /app/target/release/goal-tracker /usr/local/bin/goal-tracker
 USER 10001:10001
