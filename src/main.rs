@@ -976,7 +976,7 @@ async fn editor_main_submit(
         return error(StatusCode::NOT_FOUND, "Page not found.");
     }
     if !editor_request_ok(&s, &headers, &form._csrf) {
-        return editor_security_error();
+        return editor_security_error(&headers);
     }
     if form.plan_id.trim().is_empty() || form.main_goal.trim().is_empty() {
         return error(StatusCode::BAD_REQUEST, "Enter a plan ID and a main goal.");
@@ -1046,7 +1046,7 @@ async fn editor_category_submit(
         return error(StatusCode::NOT_FOUND, "Category not found.");
     }
     if !editor_request_ok(&s, &headers, &form._csrf) {
-        return editor_security_error();
+        return editor_security_error(&headers);
     }
     let task_ids = [
         &form.task_id_0,
@@ -1189,7 +1189,7 @@ async fn editor_save(
         return error(StatusCode::NOT_FOUND, "Page not found.");
     }
     if !editor_request_ok(&s, &headers, &form._csrf) {
-        return editor_security_error();
+        return editor_security_error(&headers);
     }
     let plan = s.edit_draft.read().unwrap().clone();
     if let Err(message) = validate_plan(&plan, s.year) {
@@ -1204,18 +1204,15 @@ async fn editor_save(
     html_page("Edit goals · Saved", body, headers)
 }
 fn editor_headers(s: &App, mut headers: HeaderMap) -> (HeaderMap, String) {
-    let nonce = headers
+    let cookie_nonce = headers
         .get(header::COOKIE)
         .and_then(|value| value.to_str().ok())
         .and_then(cookie_nonce)
+        .filter(|nonce| valid_nonce(nonce));
+    let nonce = cookie_nonce
         .map(str::to_string)
         .unwrap_or_else(random_nonce);
-    if headers
-        .get(header::COOKIE)
-        .and_then(|value| value.to_str().ok())
-        .and_then(cookie_nonce)
-        .is_none()
-    {
+    if cookie_nonce.is_none() {
         headers.insert(
             header::COOKIE,
             HeaderValue::from_str(&format!("goal_csrf={nonce}")).unwrap(),
@@ -1227,11 +1224,23 @@ fn editor_headers(s: &App, mut headers: HeaderMap) -> (HeaderMap, String) {
 fn editor_request_ok(s: &App, headers: &HeaderMap, token: &Option<String>) -> bool {
     same_origin(headers) && check_csrf(s, headers, token)
 }
-fn editor_security_error() -> Response {
-    error(
+fn editor_security_error(headers: &HeaderMap) -> Response {
+    let mut response = error(
         StatusCode::FORBIDDEN,
         "This form expired or failed its security check. Reload the page and try again.",
-    )
+    );
+    let has_valid_cookie = headers
+        .get(header::COOKIE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(cookie_nonce)
+        .is_some_and(valid_nonce);
+    if has_valid_cookie {
+        // `error` builds a page without request headers and therefore creates
+        // a new CSRF cookie. Keep the submitted request's cookie instead, so
+        // a reload can render a token bound to the cookie already in the jar.
+        response.headers_mut().remove(header::SET_COOKIE);
+    }
+    response
 }
 fn frequency_editor_values(frequency: &Frequency) -> (&'static str, String, String) {
     match frequency {
@@ -2333,14 +2342,7 @@ fn random_nonce() -> String {
     hex::encode(&b[..21])
 }
 fn csrf_token(s: &App, h: Option<&str>) -> String {
-    let n = h
-        .filter(|x| {
-            x.len() >= 40
-                && x.len() <= 50
-                && x.bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-        })
-        .unwrap_or("");
+    let n = h.filter(|x| valid_nonce(x)).unwrap_or("");
     let nonce = if n.is_empty() {
         random_nonce()
     } else {
@@ -2349,6 +2351,13 @@ fn csrf_token(s: &App, h: Option<&str>) -> String {
     let mut mac = HmacSha256::new_from_slice(&s.secret).unwrap();
     mac.update(nonce.as_bytes());
     format!("{}.{}", nonce, hex::encode(mac.finalize().into_bytes()))
+}
+fn valid_nonce(nonce: &str) -> bool {
+    nonce.len() >= 40
+        && nonce.len() <= 50
+        && nonce
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 fn check_csrf(s: &App, h: &HeaderMap, token: &Option<String>) -> bool {
     let Some(c) = h
