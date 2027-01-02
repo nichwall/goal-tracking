@@ -1,5 +1,7 @@
 # Goal Tracker
 
+> **Built for one family’s use case.** This is designed specifically for my family's use case and I will not be supporting feature requests. It is intentionally a small, simple Docker app to serve a simple site for older devices on a trusted home LAN. It has no authentication. Feel free to use it if it fits your needs. It may receive small updates from time to time as my family requests changes.
+
 A single-user, server-rendered goal tracker for one calendar year. The goal plan is read from a mounted JSON file at startup. If the file is missing, the server starts in setup state: the home page shows instructions when editing is disabled and opens the blank guided editor when `ENABLE_GOAL_EDITING=true`. Restart the container after saving to load the plan. Completion history is loaded from SQLite at startup and served from memory; SQLite snapshots are written by a background worker after two seconds without completion actions.
 
 ## Run locally
