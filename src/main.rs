@@ -1222,7 +1222,7 @@ fn editor_headers(s: &App, mut headers: HeaderMap) -> (HeaderMap, String) {
     (headers, csrf)
 }
 fn editor_request_ok(s: &App, headers: &HeaderMap, token: &Option<String>) -> bool {
-    same_origin(headers) && check_csrf(s, headers, token)
+    same_origin(headers) && check_csrf(s, token)
 }
 fn editor_security_error(headers: &HeaderMap) -> Response {
     let mut response = error(
@@ -1434,7 +1434,7 @@ async fn mutate(
     else {
         return error(StatusCode::NOT_FOUND, "Task not found.");
     };
-    if !same_origin(&headers) || !check_csrf(&s, &headers, &m._csrf) {
+    if !same_origin(&headers) || !check_csrf(&s, &m._csrf) {
         return error(
             StatusCode::FORBIDDEN,
             "This form expired or failed its security check. Reload the page and try again.",
@@ -1477,7 +1477,7 @@ async fn mutate_category(
     let Some(task) = section.tasks.iter().find(|t| t.id == id) else {
         return error(StatusCode::NOT_FOUND, "Task not found in this category.");
     };
-    if !same_origin(&headers) || !check_csrf(&s, &headers, &m._csrf) {
+    if !same_origin(&headers) || !check_csrf(&s, &m._csrf) {
         return error(
             StatusCode::FORBIDDEN,
             "This form expired or failed its security check. Reload the page and try again.",
@@ -2359,19 +2359,12 @@ fn valid_nonce(nonce: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
-fn check_csrf(s: &App, h: &HeaderMap, token: &Option<String>) -> bool {
-    let Some(c) = h
-        .get(header::COOKIE)
-        .and_then(|x| x.to_str().ok())
-        .and_then(cookie_nonce)
-    else {
-        return false;
-    };
+fn check_csrf(s: &App, token: &Option<String>) -> bool {
     let Some(t) = token else { return false };
     let Some((n, sig)) = t.split_once('.') else {
         return false;
     };
-    if n != c {
+    if !valid_nonce(n) {
         return false;
     }
     let mut mac = HmacSha256::new_from_slice(&s.secret).unwrap();
